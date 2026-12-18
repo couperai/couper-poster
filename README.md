@@ -56,8 +56,8 @@ sudo systemctl start couper-poster
 sudo -u couperposter npm --prefix /opt/couper-poster run check         # read-only connection test
 ```
 
-`install.sh` is safe on servers that already run other apps: it uses its own user, folder, port (3200),
-systemd unit and Nginx file, never changes your Node.js version, and rolls back its own Nginx file if `nginx -t` fails.
+`install.sh` is safe on servers that already run other apps: it uses its own user, folder, port (3200) and
+systemd unit; if **Caddy** is already running it adds one site block (with a backup + `caddy validate`), otherwise it uses its own Nginx file; never changes your Node.js version, and rolls back its own Nginx file if `nginx -t` fails.
 
 Set the DNS **A record** for your domain to the server IP before using `--email` (HTTPS via Let's Encrypt).
 
