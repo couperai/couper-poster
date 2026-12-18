@@ -20,8 +20,10 @@ function ensureClone() {
   if (fs.existsSync(path.join(cfg.mediaRepoDir, '.git'))) return true;
   fs.mkdirSync(path.dirname(cfg.mediaRepoDir), { recursive: true });
   log.info('cloning media repo…');
-  // shallow + blob filter: we only need schedule/ & stats/, not every mp4
-  execFileSync('git', ['clone', '--depth', '1', '--filter=blob:none', '--branch', cfg.mediaRepoBranch, cfg.mediaRepoSsh, cfg.mediaRepoDir], { env: env(), stdio: 'pipe', timeout: 300000 });
+  // shallow + blob filter + sparse checkout: only schedule/ and stats/ are downloaded, never the videos
+  execFileSync('git', ['clone', '--depth', '1', '--filter=blob:none', '--no-checkout', '--branch', cfg.mediaRepoBranch, cfg.mediaRepoSsh, cfg.mediaRepoDir], { env: env(), stdio: 'pipe', timeout: 300000 });
+  git(['sparse-checkout', 'set', '--cone', 'schedule', 'stats']);
+  git(['checkout', cfg.mediaRepoBranch]);
   git(['config', 'user.name', cfg.gitUserName]);
   git(['config', 'user.email', cfg.gitUserEmail]);
   return true;
