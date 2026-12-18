@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Couper Poster</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="author" content="Couper Ai Technologies">
+<meta name="generator" content="Couper Poster by Couper Ai Technologies">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23111'/><path d='M9 22V10h8a4 4 0 010 8h-8' stroke='%23c6ff3d' stroke-width='3' fill='none'/></svg>">
+</head>
+<body>
+<div id="login" class="login hidden">
+  <form id="loginForm" class="card">
+    <div class="brand big"><span class="logo">P</span> Couper Poster</div>
+    <label data-i18n="username">Username</label><input name="username" autocomplete="username" required>
+    <label data-i18n="password">Password</label><input name="password" type="password" autocomplete="current-password" required>
+    <button class="btn primary" data-i18n="login">Login</button>
+    <p id="loginErr" class="err"></p>
+    <p class="brand-foot">Made by <a href="https://github.com/couperai/couper-poster" target="_blank" rel="noopener">Couper Ai Technologies</a></p>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <div class="brand"><span class="logo">P</span> Couper Poster <span class="mute" style="font-weight:400;font-size:11px">by Couper Ai</span> <span id="modeBadge" class="badge"></span></div>
+    <nav id="tabs">
+      <button data-tab="overview" data-i18n="t_overview">Overview</button>
+      <button data-tab="calendar" data-i18n="t_calendar">Calendar</button>
+      <button data-tab="posts" data-i18n="t_posts">Posts</button>
+      <button data-tab="stats" data-i18n="t_stats">Stats</button>
+      <button data-tab="inbox" data-i18n="t_inbox">Inbox</button>
+      <button data-tab="pro" data-i18n="t_pro">Pro ✨</button>
+      <button data-tab="settings" data-i18n="t_settings">Settings</button>
+    </nav>
+    <div class="right">
+      <select id="lang"><option value="hi">हिंदी/Hinglish</option><option value="en">English</option></select>
+      <button id="logout" class="btn ghost" data-i18n="logout">Logout</button>
+    </div>
+  </header>
+  <main>
+    <section id="tab-overview" class="tab"></section>
+    <section id="tab-calendar" class="tab"></section>
+    <section id="tab-posts" class="tab"></section>
+    <section id="tab-stats" class="tab"></section>
+    <section id="tab-inbox" class="tab"></section>
+    <section id="tab-pro" class="tab"></section>
+    <section id="tab-settings" class="tab"></section>
+  </main>
+  <footer class="brand-foot">Couper Poster · open-source social media autopilot · Made by <a href="https://github.com/couperai/couper-poster" target="_blank" rel="noopener">Couper Ai Technologies</a></footer>
+</div>
+
+<dialog id="postDlg">
+  <form id="postForm" method="dialog">
+    <h3 data-i18n="new_post">New post</h3>
+    <input type="hidden" name="id">
+    <div class="grid2">
+      <div><label data-i18n="type">Type</label>
+        <select name="type"><option value="reel">Reel / Short</option><option value="long">Long video</option><option value="post">Image post</option><option value="carousel">Carousel</option><option value="story">Story</option></select></div>
+      <div><label data-i18n="when">When</label><input name="when" type="datetime-local" required>
+        <label class="inline"><input type="checkbox" name="auto"> <span data-i18n="auto_time">Best time (auto)</span></label></div>
+    </div>
+    <label data-i18n="platforms">Platforms</label>
+    <div class="row"><label class="inline"><input type="checkbox" name="p_instagram" checked> Instagram</label><label class="inline"><input type="checkbox" name="p_facebook" checked> Facebook</label><label class="inline"><input type="checkbox" name="p_youtube" checked> YouTube</label></div>
+    <label data-i18n="video_url">Video URL</label>
+    <div class="row"><input name="video_url" placeholder="https://raw.githubusercontent.com/.../reels/x.mp4"><input type="file" id="videoFile" accept="video/mp4,video/quicktime"></div>
+    <label data-i18n="cover_url">Cover / thumbnail URL</label>
+    <div class="row"><input name="cover_url"><input type="file" id="coverFile" accept="image/*"></div>
+    <label data-i18n="images">Image URLs (one per line)</label><textarea name="images" rows="2"></textarea>
+    <label data-i18n="caption">Caption (IG/FB)</label><textarea name="caption" rows="5"></textarea>
+    <details><summary data-i18n="per_platform">Per-platform options</summary>
+      <label>Facebook caption</label><textarea name="fb_caption" rows="2"></textarea>
+      <label>YouTube title</label><input name="yt_title" maxlength="100">
+      <label>YouTube description</label><textarea name="yt_desc" rows="3"></textarea>
+      <div class="grid2"><div><label>YouTube tags (comma)</label><input name="yt_tags"></div>
+      <div><label>YouTube privacy</label><select name="yt_privacy"><option value="">default</option><option>private</option><option>unlisted</option><option>public</option></select></div></div>
+      <label>YouTube playlist id</label><input name="yt_playlist">
+      <div class="grid2"><div><label data-i18n="niche">Niche</label><input name="niche"></div><div><label data-i18n="topic">Topic</label><input name="topic"></div></div>
+    </details>
+    <p id="postErr" class="err"></p>
+    <div class="row end"><button type="button" class="btn ghost" id="postCancel" data-i18n="close">Close</button><button class="btn primary" id="postSave" data-i18n="save">Save</button></div>
+  </form>
+</dialog>
+<div id="toast"></div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

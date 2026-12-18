@@ -1,0 +1,32 @@
+[Unit]
+Description=Couper Poster – social media autopilot (port 3200)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=couperposter
+Group=couperposter
+WorkingDirectory=/opt/couper-poster
+Environment=NODE_ENV=production
+# .env is read by the app itself (dotenv); __NODE__ is replaced by install.sh with the absolute node path
+ExecStart=__NODE__ /opt/couper-poster/src/index.js
+Restart=always
+RestartSec=5
+# Hardening – this service can only write inside its own folder
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+UMask=0027
+ReadWritePaths=/opt/couper-poster
+MemoryMax=400M
+
+[Install]
+WantedBy=multi-user.target

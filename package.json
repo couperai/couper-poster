@@ -1,0 +1,47 @@
+{
+  "name": "couper-poster",
+  "version": "0.4.0",
+  "description": "Free, open-source, self-hosted social media autopilot by Couper Ai Technologies \u2013 schedule & publish Instagram, Facebook and YouTube (Reels, Shorts, posts, stories, long videos), stats, comment auto-replies, REST API and MCP server.",
+  "main": "src/index.js",
+  "type": "commonjs",
+  "bin": {
+    "couper-poster-mcp": "src/mcp/stdio.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "mcp": "node src/mcp/stdio.js",
+    "set-password": "node scripts/set-password.js",
+    "api-key": "node scripts/create-api-key.js",
+    "meta-token": "node scripts/meta-token.js",
+    "yt-auth": "node scripts/yt-auth.js",
+    "check": "node scripts/check.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "social-media",
+    "scheduler",
+    "instagram",
+    "facebook",
+    "youtube",
+    "reels",
+    "shorts",
+    "self-hosted",
+    "mcp",
+    "open-source",
+    "buffer-alternative"
+  ],
+  "author": "Ankit Parihar, Couper Ai Technologies",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.7.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "nodemailer": "^10.6.7",
+    "zod": "^4.6.7"
+  },
+  "homepage": "https://github.com/couperai/couper-poster"
+}
