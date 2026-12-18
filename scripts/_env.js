@@ -8,7 +8,7 @@ const ENV = process.env.COUPER_POSTER_ENV || path.resolve(__dirname, '..', '.env
 
 function setEnv(updates) {
   let txt = fs.existsSync(ENV) ? fs.readFileSync(ENV, 'utf8') : '';
-  for (const [k, v] of Object.entries(updates)) {
+  for (let [k, v] of Object.entries(updates)) {
     v = String(v).replace(/[\r\n]/g, ''); // no newline injection into .env
     const line = `${k}=${v.includes(' ') || v.includes('#') ? JSON.stringify(v) : v}`;
     const re = new RegExp(`^${k}=.*$`, 'm');
