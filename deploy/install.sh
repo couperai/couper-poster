@@ -124,7 +124,12 @@ say "Nginx site for $DOMAIN (separate file)"
   
   if [[ -n "$EMAIL" ]]; then
     say "HTTPS certificate (Let's Encrypt) for $DOMAIN only"
-    certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos -m "$EMAIL" --redirect || echo "certbot failed – check DNS A record for $DOMAIN, then re-run: certbot --nginx -d $DOMAIN"
+    # get the certificate only, then write our own HTTPS file (more reliable on servers with many sites / wildcards)
+    if certbot certonly --nginx -d "$DOMAIN" --non-interactive --agree-tos -m "$EMAIL" --keep-until-expiring; then
+      bash "$APP_DIR/deploy/nginx-ssl.sh" "$DOMAIN" "$PORT"
+    else
+      echo "certbot failed – check the DNS A record for $DOMAIN, then run: certbot certonly --nginx -d $DOMAIN && bash $APP_DIR/deploy/nginx-ssl.sh $DOMAIN $PORT"
+    fi
   fi
 else
   say "No web server set up (--proxy none). Point your proxy at http://127.0.0.1:$PORT"
