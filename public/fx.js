@@ -61,7 +61,7 @@
   if (by) { by.textContent = 'by Couper Ai Technologies'; by.classList.add('fx-by'); }
   if (!$('.fx-badge')) {
     const a = document.createElement('a');
-    a.className = 'fx-badge'; a.href = 'https://github.com/couperai/couper-poster'; a.target = '_blank'; a.rel = 'noopener';
+    a.className = 'fx-badge'; a.href = 'https://couperai.com'; a.target = '_blank'; a.rel = 'noopener';
     a.innerHTML = '<span class="logo">P</span><span><small>Made by</small><b>Couper Ai Technologies</b></span>';
     app.appendChild(a);
   }
