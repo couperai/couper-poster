@@ -80,3 +80,37 @@ Shortcuts also accepted: `yt_title`, `yt_desc`, `yt_tags` (same as reelbot `seo`
 
 Platform limits still apply (e.g. Instagram's 24-hour API publishing limit, YouTube upload quota, file size
 limits of where you host media).
+
+## More platforms (v0.5)
+
+Add any of these to `platforms`: `linkedin`, `gbp` (Google Business Profile), `pinterest`, `threads`, `bluesky`,
+`telegram`, `reddit`, `quora`. Each takes an optional override – a plain string is used as that platform's caption:
+
+```json
+{
+  "id": "d05_r2", "time": "18:30", "type": "reel",
+  "platforms": ["instagram", "facebook", "youtube", "linkedin", "gbp", "pinterest", "threads", "telegram", "reddit"],
+  "video": "reels/d05_r2.mp4", "cover": "thumbs/d05_r2.jpg",
+  "caption": "Main caption #hashtags",
+  "linkedin":  "Professional version of the caption for LinkedIn",
+  "gbp":       { "caption": "Short shop update (hashtags removed automatically)", "cta_url": "https://dukaan.couperai.in", "cta_type": "LEARN_MORE" },
+  "pinterest": { "title": "Pin title ≤ 100", "link": "https://dukaan.couperai.in", "board_id": "optional" },
+  "threads":   "Short Threads text ≤ 500",
+  "bluesky":   "≤ 300 chars",
+  "telegram":  "Channel caption",
+  "reddit":    { "subreddit": "IndiaBusiness", "title": "Question-style title", "link": "https://..." },
+  "quora":     { "question_url": "https://www.quora.com/...", "answer": "Full answer text" }
+}
+```
+
+| Platform | What gets posted | Notes |
+|---|---|---|
+| LinkedIn | text + video or image | personal profile self-serve; company page needs LinkedIn approval |
+| Google Business | photo update + button (video link) | GBP API access approval from Google; reviews come into Inbox |
+| Pinterest | video Pin or image Pin on a board | public only after Standard access |
+| Threads | text / image / video | replies come into Inbox |
+| Bluesky | text + image (≤ ~950 KB) or link card | free, app password |
+| Telegram | video / photo / album / text in your channel | bot must be channel admin |
+| Reddit, Quora | **assist** – you get the ready text + one-tap link | their rules don't allow auto-posting |
+
+`"type": "text"` makes a text-only post (LinkedIn, Threads, Bluesky, Telegram, Facebook, Google Business, Reddit, Quora).

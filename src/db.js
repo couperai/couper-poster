@@ -115,13 +115,15 @@ function listPosts({ from, to, status, limit = 200 } = {}) {
   return db.prepare(sql).all(...a, limit).map(hydratePost);
 }
 
-const PLATFORMS = ['instagram', 'facebook', 'youtube'];
+const { NAMES: PLATFORMS } = require('./platforms/names');
+// default targets when a schedule item lists none: the classic three (others are opt-in per item or via DEFAULT_PLATFORMS)
+const DEFAULT_PLATFORMS = (process.env.DEFAULT_PLATFORMS || 'instagram,facebook,youtube').split(',').map(s => s.trim()).filter(p => PLATFORMS.includes(p));
 
 // Create or update a post + its platform targets. Posts already published are never touched.
 function upsertPost(input, { source = 'dashboard' } = {}) {
   const t = now();
   const existing = input.ext_id ? db.prepare('SELECT * FROM posts WHERE ext_id=?').get(input.ext_id) : null;
-  const platforms = (input.platforms && input.platforms.length ? input.platforms : PLATFORMS).filter(p => PLATFORMS.includes(p));
+  const platforms = (input.platforms && input.platforms.length ? input.platforms : DEFAULT_PLATFORMS).filter(p => PLATFORMS.includes(p));
   const row = {
     ext_id: input.ext_id || null, source, type: input.type || 'reel',
     scheduled_at: input.scheduled_at, video_url: input.video_url || null, cover_url: input.cover_url || null,

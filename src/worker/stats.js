@@ -6,7 +6,7 @@ const { db, now, event } = require('../db');
 const analytics = require('./analytics');
 const repo = require('./repo');
 const { localDate } = require('./importer');
-const platforms = { instagram: require('../platforms/instagram'), facebook: require('../platforms/facebook'), youtube: require('../platforms/youtube') };
+const { platforms } = require('../platforms');
 
 async function collect({ days = 30 } = {}) {
   const since = now() - days * 86400000;
@@ -14,7 +14,7 @@ async function collect({ days = 30 } = {}) {
     WHERE t.status='posted' AND t.remote_id IS NOT NULL AND t.posted_at>=?`).all(since);
   let ok = 0, fail = 0;
   for (const t of targets) {
-    if (!cfg.has[t.platform]) continue;
+    if (!cfg.has[t.platform] || !platforms[t.platform]) continue;
     if (t.type === 'story' && now() - t.posted_at > 24 * 3600000) continue; // story insights vanish after 24h
     try {
       const m = await platforms[t.platform].mediaInsights(t.remote_id, t.type, t.posted_at);
@@ -32,8 +32,8 @@ async function collect({ days = 30 } = {}) {
 
 async function collectAccounts() {
   const day = localDate();
-  for (const p of ['instagram', 'facebook', 'youtube']) {
-    if (!cfg.has[p]) continue;
+  for (const p of Object.keys(platforms)) {
+    if (!cfg.has[p] || platforms[p].assist) continue;
     try {
       const a = await platforms[p].account();
       db.prepare(`INSERT INTO account_stats(day,platform,followers,metrics) VALUES(?,?,?,?)

@@ -1,6 +1,6 @@
 {
   "name": "couper-poster",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Free, open-source, self-hosted social media autopilot by Couper Ai Technologies \u2013 schedule & publish Instagram, Facebook and YouTube (Reels, Shorts, posts, stories, long videos), stats, comment auto-replies, REST API and MCP server.",
   "main": "src/index.js",
   "type": "commonjs",
@@ -14,7 +14,12 @@
     "api-key": "node scripts/create-api-key.js",
     "meta-token": "node scripts/meta-token.js",
     "yt-auth": "node scripts/yt-auth.js",
-    "check": "node scripts/check.js"
+    "check": "node scripts/check.js",
+    "linkedin-auth": "node scripts/linkedin-auth.js",
+    "gbp-auth": "node scripts/gbp-auth.js",
+    "pinterest-auth": "node scripts/pinterest-auth.js",
+    "threads-token": "node scripts/threads-token.js",
+    "set-key": "node scripts/set-key.js"
   },
   "engines": {
     "node": ">=20"

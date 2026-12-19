@@ -46,6 +46,45 @@ const cfg = {
   ytCategoryId: process.env.YT_CATEGORY_ID || '22',
   ytDailyUploadLimit: int(process.env.YT_DAILY_UPLOAD_LIMIT, 100),
 
+  // LinkedIn (personal profile with w_member_social; company page needs LinkedIn Community Management API approval)
+  linkedinClientId: process.env.LINKEDIN_CLIENT_ID || '',
+  linkedinClientSecret: process.env.LINKEDIN_CLIENT_SECRET || '',
+  linkedinToken: process.env.LINKEDIN_ACCESS_TOKEN || '',
+  linkedinTokenExpires: int(process.env.LINKEDIN_TOKEN_EXPIRES, 0),   // unix ms
+  linkedinAuthor: process.env.LINKEDIN_AUTHOR_URN || '',              // urn:li:person:xxx or urn:li:organization:123
+  linkedinVersion: process.env.LINKEDIN_VERSION || '202610',
+
+  // Google Business Profile (needs GBP API access approval from Google; uses the same Google OAuth client)
+  gbpRefreshToken: process.env.GBP_REFRESH_TOKEN || '',
+  gbpAccountId: process.env.GBP_ACCOUNT_ID || '',
+  gbpLocationId: process.env.GBP_LOCATION_ID || '',
+  gbpLanguage: process.env.GBP_LANGUAGE || 'hi',
+  gbpDefaultCtaUrl: process.env.GBP_DEFAULT_CTA_URL || '',
+
+  // Pinterest (API v5; public pins need Standard access)
+  pinterestClientId: process.env.PINTEREST_CLIENT_ID || '',
+  pinterestClientSecret: process.env.PINTEREST_CLIENT_SECRET || '',
+  pinterestRefreshToken: process.env.PINTEREST_REFRESH_TOKEN || '',
+  pinterestBoardId: process.env.PINTEREST_BOARD_ID || '',
+  pinterestLink: process.env.PINTEREST_DEFAULT_LINK || '',
+
+  // Threads (Meta)
+  threadsUserId: process.env.THREADS_USER_ID || '',
+  threadsToken: process.env.THREADS_ACCESS_TOKEN || '',
+
+  // Bluesky (app password from bsky.app → Settings → App passwords)
+  blueskyHandle: process.env.BLUESKY_HANDLE || '',
+  blueskyAppPassword: process.env.BLUESKY_APP_PASSWORD || '',
+  blueskyService: process.env.BLUESKY_SERVICE || 'https://bsky.social',
+
+  // Telegram channel (bot must be admin of the channel)
+  telegramChannelBotToken: process.env.TELEGRAM_CHANNEL_BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN || '',
+  telegramChannelId: process.env.TELEGRAM_CHANNEL_ID || '',
+
+  // Reddit + Quora: no automated posting allowed by their rules/APIs → "assist" mode (ready text + link sent to you)
+  redditSubreddit: process.env.REDDIT_DEFAULT_SUBREDDIT || '',
+  assistPlatforms: list(process.env.ASSIST_PLATFORMS, ['reddit', 'quora']),
+
   // Media repo (GitHub)
   mediaRepoSsh: process.env.MEDIA_REPO_SSH || '',           // git@github.com:couperai/couper-dukaan-media.git
   mediaRepoDir: process.env.MEDIA_REPO_DIR || '',
@@ -99,6 +138,14 @@ cfg.has = {
   instagram: !!(cfg.igUserId && (cfg.igToken || cfg.fbPageToken)),
   facebook: !!(cfg.fbPageId && cfg.fbPageToken),
   youtube: !!(cfg.googleClientId && cfg.googleClientSecret && cfg.ytRefreshToken),
+  linkedin: !!(cfg.linkedinToken && cfg.linkedinAuthor),
+  gbp: !!(cfg.googleClientId && cfg.googleClientSecret && cfg.gbpRefreshToken && cfg.gbpAccountId && cfg.gbpLocationId),
+  pinterest: !!(cfg.pinterestClientId && cfg.pinterestClientSecret && cfg.pinterestRefreshToken && cfg.pinterestBoardId),
+  threads: !!(cfg.threadsUserId && cfg.threadsToken),
+  bluesky: !!(cfg.blueskyHandle && cfg.blueskyAppPassword),
+  telegram: !!(cfg.telegramChannelBotToken && cfg.telegramChannelId),
+  reddit: cfg.assistPlatforms.includes('reddit'),
+  quora: cfg.assistPlatforms.includes('quora'),
   repo: !!cfg.mediaRepoSsh,
 };
 

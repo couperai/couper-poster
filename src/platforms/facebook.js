@@ -61,7 +61,7 @@ async function publish(post, state = {}) {
     const r = await g.post(`/${PAGE()}/photo_stories`, { photo_id: state.photo_id }, { token: T() });
     return { done: true, remote_id: r.post_id || state.photo_id, permalink: null, state };
   }
-  if (type === 'post') {
+  if (type === 'post' || type === 'text') {
     const img = post.images[0] || post.cover_url;
     const r = img ? await g.post(`/${PAGE()}/photos`, { url: img, caption }, { token: T() })
       : await g.post(`/${PAGE()}/feed`, { message: caption, link: o.link }, { token: T() });

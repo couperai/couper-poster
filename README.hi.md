@@ -12,6 +12,7 @@ jismein keyword auto-reply bhi hai, aur AI agents REST API + MCP server se ise c
 
 ## Kya-kya karta hai
 - **Post karna:** IG Reel/post/carousel/story · FB Reel/video/photo/story · YouTube Shorts + long video (title, description, tags, thumbnail, playlist, scheduled publish)
+- **Aur platform:** LinkedIn · Google Business Profile (post + reviews ka jawab) · Pinterest · Threads · Bluesky · Telegram channel · Reddit aur Quora (assist: text + link aapko milta hai)
 - **Schedule:** GitHub repo mein `schedule/YYYY-MM-DD.json` (har 5 min padhta hai) ya dashboard ka drag-drop calendar. "auto" chuno to best time khud lagta hai (Pro mein aapke purane stats se seekh kar).
 - **Safety:**
   - Shuru mein dry-run rehta hai (`POSTING_ENABLED=false`), yaani kuch public nahi hota.
@@ -67,6 +68,13 @@ Server par pehle se chal rahe apps ko `install.sh` nahi chhedta:
   - OAuth consent screen ko **"In production"** karo. "Testing" mein refresh token 7 din mein khatam ho jaata hai.
   - Desktop app OAuth client banao aur `npm run yt-auth` chalao.
   - Naye project ki uploads audit pass hone tak private rehti hain, isliye audit form jaldi bharo.
+- **Naye platform (sab optional):**
+  - **LinkedIn:** developer app → *Share on LinkedIn* → `npm run linkedin-auth`. Company page ke liye LinkedIn ki approval lagti hai.
+  - **Google Business Profile:** Google Cloud mein GBP API access ka form (free, ~14 din) → `npm run gbp-auth`. Reviews Inbox mein aate hain.
+  - **Pinterest:** business account + app → `npm run pinterest-auth`. Standard access milne tak pins private rehte hain.
+  - **Threads:** Meta app mein Threads jodo → `npm run threads-token`.
+  - **Bluesky / Telegram channel:** `npm run set-key ...` se key daalo.
+  - **Reddit, Quora:** inke rules auto-post nahi karne dete. Time par aapko taiyaar text + ek-tap link aata hai, post aap karte ho.
 - **GitHub:** `install.sh` jo public deploy key dikhata hai, use media repo mein *Deploy key (write)* ki tarah daalo.
 
 Schedule file ka format: [docs/SCHEDULE_FORMAT.md](docs/SCHEDULE_FORMAT.md)

@@ -11,11 +11,13 @@ const yt = require('./platforms/youtube');
 const { checkUrlSyntax } = require('./net');
 const plugins = require('./plugins');
 
+// platforms that accept a post with no image/video
+const TEXT_OK = ['linkedin', 'threads', 'bluesky', 'telegram', 'gbp', 'reddit', 'quora', 'facebook'];
 const PostInput = z.object({
   ext_id: z.string().max(120).optional(),
-  type: z.enum(['reel', 'short', 'long', 'post', 'carousel', 'story']).default('reel'),
+  type: z.enum(['reel', 'short', 'long', 'post', 'carousel', 'story', 'text']).default('reel'),
   scheduled_at: z.union([z.string(), z.number()]).describe('ISO time (e.g. 2026-12-16T19:00:00+05:30) or unix ms. Use "auto" for best time slot.'),
-  platforms: z.array(z.enum(['instagram', 'facebook', 'youtube'])).default(['instagram', 'facebook', 'youtube']),
+  platforms: z.array(z.enum(PLATFORMS)).optional(),
   video_url: z.string().url().optional(),
   cover_url: z.string().url().optional(),
   images: z.array(z.string().url()).max(10).optional(),
@@ -24,6 +26,10 @@ const PostInput = z.object({
   options: z.object({
     instagram: z.record(z.string(), z.any()).optional(),
     facebook: z.record(z.string(), z.any()).optional(),
+    linkedin: z.record(z.string(), z.any()).optional(), gbp: z.record(z.string(), z.any()).optional(),
+    pinterest: z.record(z.string(), z.any()).optional(), threads: z.record(z.string(), z.any()).optional(),
+    bluesky: z.record(z.string(), z.any()).optional(), telegram: z.record(z.string(), z.any()).optional(),
+    reddit: z.record(z.string(), z.any()).optional(), quora: z.record(z.string(), z.any()).optional(),
     youtube: z.object({
       title: z.string().max(100).optional(), description: z.string().max(5000).optional(), tags: z.array(z.string()).optional(),
       privacy: z.enum(['private', 'unlisted', 'public']).optional(), publish_at: z.string().optional(), playlist_id: z.string().optional(),
@@ -63,7 +69,11 @@ function createPost(body, source = 'api') {
   checkMedia(p);
   if (['reel', 'short', 'long'].includes(p.type) && !p.video_url) throw Object.assign(new Error('video_url required for video posts'), { status: 400 });
   if (['post', 'carousel'].includes(p.type) && !(p.images && p.images.length) && !p.cover_url) throw Object.assign(new Error('images required'), { status: 400 });
-  p.scheduled_at = resolveTime(p.scheduled_at, p.platforms);
+  if (p.type === 'text') {
+    const bad = (p.platforms || []).filter(x => !TEXT_OK.includes(x));
+    if (!p.platforms || !p.platforms.length || bad.length) throw Object.assign(new Error(`text-only posts work on ${TEXT_OK.join(', ')} – remove: ${bad.join(', ') || 'instagram, facebook, youtube'}`), { status: 400 });
+  }
+  p.scheduled_at = resolveTime(p.scheduled_at, p.platforms || []);
   if (!p.ext_id) p.ext_id = `${source}_${now().toString(36)}`;
   const r = upsertPost(p, { source });
   event('info', 'create', `post ${p.ext_id} created via ${source}`, r.id);
@@ -77,7 +87,7 @@ function updatePost(id, body) {
   const merged = { ext_id: cur.ext_id, type: cur.type, scheduled_at: cur.scheduled_at, platforms: cur.targets.map(t => t.platform), video_url: cur.video_url || undefined, cover_url: cur.cover_url || undefined, images: cur.images, caption: cur.caption, topic: cur.topic || undefined, niche: cur.niche || undefined, options: cur.options, ...body };
   const p = PostInput.parse(merged);
   checkMedia(p);
-  p.scheduled_at = resolveTime(p.scheduled_at, p.platforms);
+  p.scheduled_at = resolveTime(p.scheduled_at, p.platforms || []);
   upsertPost(p, { source: cur.source });
   return getPost(id);
 }
@@ -157,7 +167,7 @@ async function replyComment(id, text, actor = 'session') {
   return { ok: true };
 }
 
-const Rule = z.object({ keyword: z.string().min(1).max(200), match: z.enum(['contains', 'exact', 'regex']).default('contains'), channel: z.enum(['comment', 'dm', 'both']).default('both'), reply_text: z.string().min(1).max(1000), dm_text: z.string().max(1000).optional().nullable(), platforms: z.array(z.enum(['instagram', 'facebook', 'youtube'])).default(['instagram', 'facebook', 'youtube']), active: z.boolean().default(true) });
+const Rule = z.object({ keyword: z.string().min(1).max(200), match: z.enum(['contains', 'exact', 'regex']).default('contains'), channel: z.enum(['comment', 'dm', 'both']).default('both'), reply_text: z.string().min(1).max(1000), dm_text: z.string().max(1000).optional().nullable(), platforms: z.array(z.enum(PLATFORMS)).default(['instagram', 'facebook', 'youtube', 'linkedin', 'threads']), active: z.boolean().default(true) });
 function listRules() { return db.prepare('SELECT * FROM rules ORDER BY id').all(); }
 function saveRule(body, id) {
   const r = Rule.parse(body);

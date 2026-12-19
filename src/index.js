@@ -31,6 +31,11 @@ app.use(express.json({ limit: '2mb', verify: (req, res, buf) => { if (req.path.s
 // Public: uploaded media (random names) so platforms can fetch them; health ping
 app.use('/media', express.static(path.join(cfg.dataDir, 'uploads'), { index: false, dotfiles: 'deny', maxAge: '1d' }));
 app.get('/ping', (req, res) => res.json({ ok: true }));
+// OAuth landing page for the "paste the link" setup scripts (LinkedIn, Pinterest). Processes nothing, stores nothing.
+app.get('/oauth/callback', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store'); res.setHeader('Referrer-Policy', 'no-referrer');
+  res.type('html').send('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Couper Poster</title><body style="font-family:sans-serif;background:#111;color:#eee;padding:24px"><h2>✓ Allow ho gaya</h2><p>Ab upar address bar ka <b>poora link</b> copy karke server terminal mein paste kijiye.</p><p style="color:#999">Copy the full address from the address bar and paste it into the server terminal.</p></body>');
+});
 
 app.post('/auth/login', auth.login);
 app.post('/auth/logout', auth.logout);

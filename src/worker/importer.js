@@ -27,6 +27,17 @@ function absUrl(u) {
   return cfg.mediaRawBase.replace(/\/$/, '') + '/' + u.replace(/^\//, '');
 }
 
+// per-platform overrides for the newer platforms: "linkedin": "caption text" or { caption, title, ... }
+function extraOptions(item) {
+  const out = {};
+  for (const p of ['linkedin', 'gbp', 'pinterest', 'threads', 'bluesky', 'telegram', 'reddit', 'quora']) {
+    const v = item[p];
+    if (typeof v === 'string') out[p] = { caption: v };
+    else if (v && typeof v === 'object' && !Array.isArray(v)) out[p] = v;
+  }
+  return out;
+}
+
 function normalise(item, fileDate) {
   const date = item.date || fileDate;
   const scheduled_at = item.at ? Date.parse(item.at) : toEpoch(date, item.time);
@@ -50,7 +61,7 @@ function normalise(item, fileDate) {
     topic: item.topic != null ? String(item.topic) : null,
     niche: item.niche || null,
     duration_sec: item.duration || null,
-    options: { instagram: ig, facebook: fb, youtube: yt },
+    options: { instagram: ig, facebook: fb, youtube: yt, ...extraOptions(item) },
   };
 }
 
@@ -60,7 +71,7 @@ function parseFile(file) {
   const items = Array.isArray(raw) ? raw : raw.posts || [];
   const date = (!Array.isArray(raw) && raw.date) || fileDate;
   const hooks = require('../plugins').hooks.importItem;
-  const KNOWN = ['reel', 'short', 'long', 'post', 'carousel', 'story'];
+  const KNOWN = ['reel', 'short', 'long', 'post', 'carousel', 'story', 'text'];
   return items.filter(i => !i.skip)
     .filter(i => !hooks.some(fn => { try { return fn(i, date); } catch (e) { event('error', 'import', `plugin item ${i.id}: ${e.message}`); return true; } }))
     .filter(i => { if (i.type && !KNOWN.includes(i.type)) { event('warn', 'import', `${i.id}: type "${i.type}" needs the Pro add-on – skipped`); return false; } return true; })
@@ -81,7 +92,13 @@ function importSchedules(repoDir) {
     for (const p of posts) {
       const exists = db.prepare('SELECT id FROM posts WHERE ext_id=?').get(p.ext_id);
       if (!exists && p.scheduled_at < Date.now() - GRACE_MS) continue; // too old, skip silently
-      if (!p.video_url && !p.images.length && !p.cover_url) { event('warn', 'import', `${p.ext_id}: no media, skipped`); continue; }
+      if (p.type !== 'text' && !p.video_url && !p.images.length && !p.cover_url) { event('warn', 'import', `${p.ext_id}: no media, skipped`); continue; }
+      if (p.type === 'text') {
+        const TEXT_OK = ['linkedin', 'threads', 'bluesky', 'telegram', 'gbp', 'reddit', 'quora', 'facebook'];
+        if (!p.platforms || !p.platforms.length) { event('warn', 'import', `${p.ext_id}: text post needs "platforms" – skipped`); continue; }
+        p.platforms = p.platforms.filter(x => TEXT_OK.includes(x));
+        if (!p.platforms.length) { event('warn', 'import', `${p.ext_id}: text post – none of its platforms take text-only, skipped`); continue; }
+      }
       const r = upsertPost(p, { source: 'schedule' });
       if (r.created) { created++; event('info', 'import', `imported ${p.ext_id} for ${new Date(p.scheduled_at).toLocaleString('en-IN', { timeZone: cfg.tz })}`, r.id); }
       else if (r.changed) updated++;

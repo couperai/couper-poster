@@ -38,3 +38,4 @@ a{color:var(--lime)}
 @media(max-width:700px){.grid2{grid-template-columns:1fr}.day{min-height:70px}.chip{font-size:10px}main{padding:10px}}
 .brand-foot{text-align:center;color:var(--mute);font-size:12px;padding:18px 10px 26px}.brand-foot a{color:var(--lime);text-decoration:none}
 .pro-card{border-color:#3a4a1c;background:linear-gradient(180deg,#1b2213,#171a15)}.pro-card li{margin:4px 0}
+.row.wrap{flex-wrap:wrap}.st.manual{background:#1f3550;color:#8cc8ff}label.inline.mute{opacity:.55}

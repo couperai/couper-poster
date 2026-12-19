@@ -57,12 +57,12 @@
     <input type="hidden" name="id">
     <div class="grid2">
       <div><label data-i18n="type">Type</label>
-        <select name="type"><option value="reel">Reel / Short</option><option value="long">Long video</option><option value="post">Image post</option><option value="carousel">Carousel</option><option value="story">Story</option></select></div>
+        <select name="type"><option value="reel">Reel / Short</option><option value="long">Long video</option><option value="post">Image post</option><option value="carousel">Carousel</option><option value="story">Story</option><option value="text">Text only (LinkedIn/Threads/X-style)</option></select></div>
       <div><label data-i18n="when">When</label><input name="when" type="datetime-local" required>
         <label class="inline"><input type="checkbox" name="auto"> <span data-i18n="auto_time">Best time (auto)</span></label></div>
     </div>
     <label data-i18n="platforms">Platforms</label>
-    <div class="row"><label class="inline"><input type="checkbox" name="p_instagram" checked> Instagram</label><label class="inline"><input type="checkbox" name="p_facebook" checked> Facebook</label><label class="inline"><input type="checkbox" name="p_youtube" checked> YouTube</label></div>
+    <div class="row wrap" id="platBoxes"></div>
     <label data-i18n="video_url">Video URL</label>
     <div class="row"><input name="video_url" placeholder="https://raw.githubusercontent.com/.../reels/x.mp4"><input type="file" id="videoFile" accept="video/mp4,video/quicktime"></div>
     <label data-i18n="cover_url">Cover / thumbnail URL</label>
@@ -76,6 +76,12 @@
       <div class="grid2"><div><label>YouTube tags (comma)</label><input name="yt_tags"></div>
       <div><label>YouTube privacy</label><select name="yt_privacy"><option value="">default</option><option>private</option><option>unlisted</option><option>public</option></select></div></div>
       <label>YouTube playlist id</label><input name="yt_playlist">
+      <label>LinkedIn text (blank = main caption)</label><textarea name="li_caption" rows="3"></textarea>
+      <div class="grid2"><div><label>Google Business text</label><textarea name="gbp_caption" rows="2"></textarea></div>
+      <div><label>Google Business button link</label><input name="gbp_cta" placeholder="https://..."></div></div>
+      <div class="grid2"><div><label>Pinterest title</label><input name="pin_title" maxlength="100"></div><div><label>Pinterest link</label><input name="pin_link" placeholder="https://..."></div></div>
+      <div class="grid2"><div><label>Reddit subreddit</label><input name="rd_sub" placeholder="IndiaBusiness"></div><div><label>Reddit title</label><input name="rd_title" maxlength="300"></div></div>
+      <label>Quora question link (answer = caption)</label><input name="qa_url" placeholder="https://www.quora.com/...">
       <div class="grid2"><div><label data-i18n="niche">Niche</label><input name="niche"></div><div><label data-i18n="topic">Topic</label><input name="topic"></div></div>
     </details>
     <p id="postErr" class="err"></p>

@@ -25,7 +25,7 @@ function buildServer() {
     inputSchema: {
       type: z.enum(['reel', 'short', 'long', 'post', 'carousel', 'story']).default('reel'),
       scheduled_at: z.union([z.string(), z.number()]),
-      platforms: z.array(z.enum(['instagram', 'facebook', 'youtube'])).optional(),
+      platforms: z.array(z.enum(require('../platforms/names').NAMES)).optional(),
       video_url: z.string().optional(), cover_url: z.string().optional(), images: z.array(z.string()).optional(),
       caption: z.string().optional(), topic: z.string().optional(), niche: z.string().optional(), ext_id: z.string().optional(),
       youtube_title: z.string().optional(), youtube_description: z.string().optional(), youtube_tags: z.array(z.string()).optional(),
@@ -46,7 +46,7 @@ function buildServer() {
   s.registerTool('post_stats', { description: 'Latest metrics for one post on each platform: views, reach, skip_rate_3s, avg_watch_sec, retention_pct, hook_score, likes, comments, shares, saves.', inputSchema: { id: z.number().int() } }, safe(a => svc.postStats(a.id)));
   s.registerTool('stats_overview', { description: '30-day totals, followers per platform, follower growth and improvement hints.', inputSchema: {} }, safe(() => svc.overview()));
   s.registerTool('best_time_slots', { description: 'Recommended posting times (HH:MM, server timezone) per platform, learned from past stats.', inputSchema: {} }, safe(() => svc.bestSlots()));
-  s.registerTool('list_comments', { description: 'Unified comment inbox across platforms.', inputSchema: { platform: z.enum(['instagram', 'facebook', 'youtube']).optional(), unreplied: z.boolean().optional(), limit: z.number().int().max(200).optional() } }, safe(a => svc.comments(a)));
+  s.registerTool('list_comments', { description: 'Unified inbox: comments (IG, FB, YT, LinkedIn page, Threads) and Google Business reviews (text starts with ★N).', inputSchema: { platform: z.enum(require('../platforms/names').NAMES).optional(), unreplied: z.boolean().optional(), limit: z.number().int().max(200).optional() } }, safe(a => svc.comments(a)));
   s.registerTool('reply_comment', { description: 'Reply publicly to a comment (by inbox id). This is a public action.', inputSchema: { id: z.number().int(), text: z.string().min(1).max(1000) } }, safe(a => svc.replyComment(a.id, a.text, 'mcp')));
   s.registerTool('list_auto_reply_rules', { description: 'Keyword auto-reply rules.', inputSchema: {} }, safe(() => svc.listRules()));
 

@@ -45,6 +45,12 @@
   }
 
   let health = null;
+  const PLAT = { instagram: ['IG', 'Instagram'], facebook: ['FB', 'Facebook'], youtube: ['YT', 'YouTube'], linkedin: ['IN', 'LinkedIn'], gbp: ['GBP', 'Google Business'], pinterest: ['PIN', 'Pinterest'], threads: ['TH', 'Threads'], bluesky: ['BS', 'Bluesky'], telegram: ['TG', 'Telegram'], reddit: ['RD', 'Reddit'], quora: ['QA', 'Quora'] };
+  const short = p => (PLAT[p] || [p])[0];
+  function platBoxes(selected) {
+    const has = (health && health.platforms) || {};
+    $('#platBoxes').innerHTML = Object.keys(PLAT).map(p => `<label class="inline${has[p] ? '' : ' mute'}" title="${has[p] ? '' : esc(t('not_connected'))}"><input type="checkbox" name="p_${p}" ${selected.includes(p) ? 'checked' : ''}> ${PLAT[p][1]}${['reddit', 'quora'].includes(p) ? ' ✋' : ''}</label>`).join('');
+  }
   async function boot() {
     const me = await (await fetch('/auth/me')).json();
     if (!me.user) return showLogin();
@@ -86,7 +92,7 @@
 
   function growthSvg(rows) {
     if (!rows.length) return `<p class="mute">${t('none')}</p>`;
-    const W = 700, H = 160, cols = { instagram: '#c6ff3d', facebook: '#6db3ff', youtube: '#ff5d5d' };
+    const W = 700, H = 160, cols = { instagram: '#c6ff3d', facebook: '#6db3ff', youtube: '#ff5d5d', linkedin: '#4aa3df', pinterest: '#ff7aa2', threads: '#d0d0d0', bluesky: '#5fb8ff', telegram: '#7fd4ff' };
     const days = [...new Set(rows.map(r => r.day))].sort();
     let out = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="followers">`;
     for (const p of Object.keys(cols)) {
@@ -106,7 +112,7 @@
       list.map(p => `<tr id="post-${p.id}">
         <td>${fmtT(p.scheduled_at)}</td><td>${esc(p.ext_id || p.id)}</td><td>${esc(p.type)}</td>
         <td style="max-width:320px">${esc((p.caption || '').split('\n')[0].slice(0, 90))}</td>
-        <td><span class="st ${p.status}">${esc(p.status)}</span><br>${p.targets.map(x => `<span class="st ${x.status}" title="${esc(x.error || '')}">${x.platform[0].toUpperCase()}:${esc(x.status)}</span>${x.permalink ? ` <a href="${safeHref(x.permalink)}" target="_blank" rel="noopener">↗</a>` : ''}${x.status === 'failed' || x.status === 'dry_run' || x.status === 'skipped' ? ` <button class="btn sm" data-retry="${x.id}">${t('retry')}</button>` : ''}`).join(' ')}</td>
+        <td><span class="st ${p.status}">${esc(p.status)}</span><br>${p.targets.map(x => `<span class="st ${x.status}" title="${esc(x.error || '')}">${short(x.platform)}:${esc(x.status)}</span>${x.permalink ? ` <a href="${safeHref(x.permalink)}" target="_blank" rel="noopener">↗</a>` : ''}${x.status === 'failed' || x.status === 'dry_run' || x.status === 'skipped' ? ` <button class="btn sm" data-retry="${x.id}">${t('retry')}</button>` : ''}`).join(' ')}</td>
         <td class="row">
           ${p.status === 'pending_approval' ? `<button class="btn primary sm" data-approve="${p.id}">${t('approve')}</button>` : ''}
           ${['pending_approval', 'approved'].includes(p.status) ? `<button class="btn sm" data-edit="${p.id}">${t('edit')}</button><button class="btn sm" data-now="${p.id}">${t('publish_now')}</button><button class="btn sm danger" data-cancel="${p.id}">${t('cancel')}</button>` : ''}
@@ -148,13 +154,19 @@
   function openPost(p) {
     pf.reset(); $('#postErr').textContent = '';
     pf.id.value = p ? p.id : '';
+    editing = p;
+    platBoxes(p ? p.targets.map(tg => tg.platform) : ['instagram', 'facebook', 'youtube']);
+    ['li_caption', 'gbp_caption', 'gbp_cta', 'pin_title', 'pin_link', 'rd_sub', 'rd_title', 'qa_url'].forEach(k => { pf[k].value = ''; });
     pf.when.value = localInput(p ? p.scheduled_at : Date.now() + 3600000);
     if (p) {
       pf.type.value = p.type === 'short' ? 'reel' : p.type; pf.video_url.value = p.video_url || ''; pf.cover_url.value = p.cover_url || '';
       pf.images.value = (p.images || []).join('\n'); pf.caption.value = p.caption || ''; pf.niche.value = p.niche || ''; pf.topic.value = p.topic || '';
       const y = p.options.youtube || {}; pf.yt_title.value = y.title || ''; pf.yt_desc.value = y.description || ''; pf.yt_tags.value = (y.tags || []).join(', ');
       pf.yt_privacy.value = y.privacy || ''; pf.yt_playlist.value = y.playlist_id || ''; pf.fb_caption.value = (p.options.facebook || {}).caption || '';
-      ['instagram', 'facebook', 'youtube'].forEach(x => { pf['p_' + x].checked = p.targets.some(tg => tg.platform === x); });
+      const op = p.options || {};
+      pf.li_caption.value = (op.linkedin || {}).caption || ''; pf.gbp_caption.value = (op.gbp || {}).caption || ''; pf.gbp_cta.value = (op.gbp || {}).cta_url || '';
+      pf.pin_title.value = (op.pinterest || {}).title || ''; pf.pin_link.value = (op.pinterest || {}).link || '';
+      pf.rd_sub.value = (op.reddit || {}).subreddit || ''; pf.rd_title.value = (op.reddit || {}).title || ''; pf.qa_url.value = (op.quora || {}).question_url || '';
     }
     dlg.showModal();
   }
@@ -168,6 +180,8 @@
   }
   $('#videoFile').onchange = e => uploadInto(e.target, pf.video_url).catch(x => alert(x.message));
   $('#coverFile').onchange = e => uploadInto(e.target, pf.cover_url).catch(x => alert(x.message));
+  let editing = null;
+  const clean = o => { Object.keys(o).forEach(k => { if (!o[k]) delete o[k]; }); return o; };
   pf.addEventListener('submit', async e => {
     e.preventDefault();
     const yt = { title: pf.yt_title.value || undefined, description: pf.yt_desc.value || undefined, privacy: pf.yt_privacy.value || undefined, playlist_id: pf.yt_playlist.value || undefined };
@@ -175,11 +189,17 @@
     Object.keys(yt).forEach(k => yt[k] === undefined && delete yt[k]);
     const body = {
       type: pf.type.value, scheduled_at: pf.auto.checked ? 'auto' : new Date(pf.when.value).toISOString(),
-      platforms: ['instagram', 'facebook', 'youtube'].filter(x => pf['p_' + x].checked),
+      platforms: Object.keys(PLAT).filter(x => pf['p_' + x] && pf['p_' + x].checked),
       video_url: pf.video_url.value || undefined, cover_url: pf.cover_url.value || undefined,
       images: pf.images.value.split('\n').map(s => s.trim()).filter(Boolean), caption: pf.caption.value,
       niche: pf.niche.value || undefined, topic: pf.topic.value || undefined,
-      options: { facebook: pf.fb_caption.value ? { caption: pf.fb_caption.value } : {}, youtube: yt, instagram: {} },
+      options: {
+        ...((editing && editing.options) || {}),
+        facebook: pf.fb_caption.value ? { caption: pf.fb_caption.value } : {}, youtube: yt, instagram: ((editing && editing.options) || {}).instagram || {},
+        linkedin: clean({ caption: pf.li_caption.value }), gbp: clean({ caption: pf.gbp_caption.value, cta_url: pf.gbp_cta.value }),
+        pinterest: clean({ title: pf.pin_title.value, link: pf.pin_link.value }), reddit: clean({ subreddit: pf.rd_sub.value, title: pf.rd_title.value }),
+        quora: clean({ question_url: pf.qa_url.value }),
+      },
     };
     try {
       if (pf.id.value) await A('PATCH', '/posts/' + pf.id.value, body); else await A('POST', '/posts', body);
@@ -292,7 +312,8 @@
   async function settings() {
     const el = $('#tab-settings');
     const [h, keys, ev] = await Promise.all([A('GET', '/health'), A('GET', '/api-keys'), A('GET', '/events?limit=150')]);
-    el.innerHTML = `<div class="card"><h3>${t('health')}</h3><pre>${esc(JSON.stringify(h, null, 2))}</pre>
+    el.innerHTML = `<div class="card"><h3>${t('platforms')}</h3><div class="row wrap">${Object.keys(PLAT).map(p => `<span class="st ${h.platforms[p] ? 'posted' : 'skipped'}">${PLAT[p][1]} ${h.platforms[p] ? '✓' : '✗'}</span>`).join(' ')}</div><p class="mute">${t('manual_note')}</p></div>
+      <div class="card"><h3>${t('health')}</h3><pre>${esc(JSON.stringify(h, null, 2))}</pre>
       <div class="row"><button class="btn" id="sSync">${t('sync_now')}</button><button class="btn" id="sRep">${t('report_now')}</button></div></div>
       <div class="card"><h3>${t('api_keys')}</h3>
       <table>${keys.map(k => `<tr><td>${esc(k.name)}</td><td>${esc(k.prefix)}…</td><td>${fmtT(k.created_at)}</td><td>${k.last_used_at ? fmtT(k.last_used_at) : '–'}</td><td>${k.revoked ? 'revoked' : `<button class="btn sm danger" data-revoke="${k.id}">${t('delete')}</button>`}</td></tr>`).join('')}</table>

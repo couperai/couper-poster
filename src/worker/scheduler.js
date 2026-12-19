@@ -44,7 +44,21 @@ async function daily() {
   await stats.collect();
   await stats.pushDaily();
   await report.sendMorning();
+  await tokenCare().catch(e => log.warn('token care:', e.message));
   for (const fn of plugins.hooks.daily) { try { await fn(); } catch (e) { log.warn('plugin daily:', e.message); } }
+}
+
+// keep long-lived tokens alive + warn before LinkedIn's 60-day token runs out
+async function tokenCare() {
+  const { platforms } = require('../platforms');
+  if (cfg.has.threads) {
+    const last = (kvGet('threads_token', null) || {}).at || 0;
+    if (Date.now() - last > 7 * 86400000) { await platforms.threads.refreshToken(); event('info', 'token', 'Threads token refreshed'); }
+  }
+  if (cfg.has.linkedin && cfg.linkedinTokenExpires) {
+    const days = Math.floor((cfg.linkedinTokenExpires - Date.now()) / 86400000);
+    if (days <= 7) await alerts.send('LinkedIn token jaldi khatam hoga', `${Math.max(days, 0)} din bache hain. Server par chalaiye:\nsudo -u couperposter /usr/bin/node ${cfg.ROOT}/scripts/linkedin-auth.js`, { level: days <= 0 ? 'error' : 'warn' });
+  }
 }
 
 function start() {

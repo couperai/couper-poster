@@ -6,7 +6,7 @@ const { assertPublicUrl } = require('../net');
 const log = require('../log');
 const { db, now, J, event, getPost, setPostStatus } = require('../db');
 const alerts = require('./alerts');
-const platforms = { instagram: require('../platforms/instagram'), facebook: require('../platforms/facebook'), youtube: require('../platforms/youtube') };
+const { platforms } = require('../platforms');
 
 let busy = false;
 
@@ -23,7 +23,7 @@ async function probeDuration(url) {
 function finalisePost(postId) {
   const ts = db.prepare('SELECT status FROM targets WHERE post_id=?').all(postId).map(t => t.status);
   if (ts.some(s => ['queued', 'publishing'].includes(s))) return setPostStatus(postId, 'publishing');
-  const ok = ts.filter(s => ['posted', 'dry_run'].includes(s)).length;
+  const ok = ts.filter(s => ['posted', 'dry_run', 'manual'].includes(s)).length;
   const bad = ts.filter(s => s === 'failed').length;
   setPostStatus(postId, bad === 0 ? 'done' : ok === 0 ? 'failed' : 'partial');
 }
@@ -36,6 +36,7 @@ async function runTarget(post, t) {
     db.prepare(`UPDATE targets SET ${keys.map(k => `${k}=@${k}`).join(',')} WHERE id=@id`).run({ ...fields, id: t.id });
   };
   if (!cfg.has[t.platform]) { upd({ status: 'skipped', error: `${t.platform} not configured in .env` }); return; }
+  if (!platforms[t.platform]) { upd({ status: 'skipped', error: `unknown platform ${t.platform}` }); return; }
   if (!cfg.postingEnabled) {
     upd({ status: 'dry_run', error: 'POSTING_ENABLED=false – nothing was published' });
     event('info', 'dry_run', `[DRY-RUN] would publish ${post.ext_id || post.id} → ${t.platform}`, post.id);
@@ -44,9 +45,14 @@ async function runTarget(post, t) {
   upd({ status: 'publishing' });
   const state = J(t.state);
   try {
-    for (const u of [post.video_url, post.cover_url, ...(post.images || [])].filter(Boolean)) await assertPublicUrl(u);
+    if (!platforms[t.platform].assist) for (const u of [post.video_url, post.cover_url, ...(post.images || [])].filter(Boolean)) await assertPublicUrl(u);
     const r = await platforms[t.platform].publish(post, state);
     if (!r.done) { upd({ status: 'publishing', state: JSON.stringify(r.state), next_attempt_at: now() + 2 * 60000 }); return; }
+    if (r.manual) {
+      upd({ status: 'manual', permalink: r.permalink, posted_at: now(), error: 'You post this one yourself (link sent in alert)' });
+      event('info', 'assist', `${post.ext_id || post.id} → ${t.platform}: ready text + link sent to you`, post.id);
+      return;
+    }
     upd({ status: 'posted', remote_id: r.remote_id, permalink: r.permalink, state: JSON.stringify(r.state), posted_at: now(), error: null });
     event('info', 'posted', `${post.ext_id || post.id} → ${t.platform} ✓ ${r.permalink || r.remote_id}`, post.id);
     log.info(`posted ${post.ext_id || post.id} on ${t.platform}: ${r.remote_id}`);
@@ -77,8 +83,8 @@ async function publishDue() {
       if (post.video_url && !post.duration_sec) { const d = await probeDuration(post.video_url); if (d) db.prepare('UPDATE posts SET duration_sec=? WHERE id=?').run(d, id); post.duration_sec = d; }
       const targets = post.targets.filter(t => ['queued', 'publishing'].includes(t.status) && (!t.next_attempt_at || t.next_attempt_at <= now()));
       // Instagram first (strictest processing), then Facebook, then YouTube (slowest upload)
-      const order = { instagram: 0, facebook: 1, youtube: 2 };
-      targets.sort((a, b) => order[a.platform] - order[b.platform]);
+      const order = Object.keys(platforms);
+      targets.sort((a, b) => order.indexOf(a.platform) - order.indexOf(b.platform));
       for (const t of targets) { await runTarget(post, t); n++; }
       finalisePost(id);
     }

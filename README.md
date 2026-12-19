@@ -2,7 +2,8 @@
 
 **by [Couper Ai Technologies](https://github.com/couperai)** · ![license](https://img.shields.io/badge/license-MIT-c6ff3d) · ![made by](https://img.shields.io/badge/made%20by-Couper%20Ai%20Technologies-111)
 
-**Free, open-source, self-hosted social media autopilot** for Instagram, Facebook and YouTube.
+**Free, open-source, self-hosted social media autopilot** for Instagram, Facebook, YouTube, LinkedIn,
+Google Business Profile, Pinterest, Threads, Bluesky and Telegram (plus ready-to-post assist for Reddit and Quora).
 Schedule Reels, Shorts, long videos, posts, carousels and stories from a GitHub folder or a web
 dashboard, get deep stats (3-second skip rate, retention, hook score, best time and best topic),
 manage comments with keyword auto-replies, and let AI agents drive it through a REST API and an MCP server.
@@ -17,6 +18,7 @@ Made by [Couper Ai Technologies](https://dukaan.couperai.in) · MIT licence · �
 | | |
 |---|---|
 | **Publish** | Instagram Reels / image post / carousel / story · Facebook Reels / video / photo / multi-photo / story · YouTube Shorts + long videos (title, description, tags, thumbnail, playlist, scheduled publish) |
+| **More platforms** | LinkedIn (profile or company page) · Google Business Profile updates with a button + **review inbox** · Pinterest video/image Pins · Threads · Bluesky · Telegram channel · Reddit & Quora in *assist* mode (you get the ready text + one-tap link, because their rules don't allow auto-posting) |
 | **Schedule** | `schedule/YYYY-MM-DD.json` in your GitHub media repo (pulled every 5 min) **or** the drag-and-drop dashboard calendar · "auto" picks a good time slot (Pro learns it from your stats) |
 | **Autopilot** | posts from your schedule go live by themselves (`AUTO_APPROVE=true`, like Buffer/Windsor) · dry-run until you set `POSTING_ENABLED=true` · retries 3× with backoff, then alerts · optional approval mode |
 | **Stats** | views, reach, **3-sec skip rate**, avg watch time, retention %, likes, comments, shares, saves, follows · YouTube avg view %, retention curve, thumbnail CTR · hook score + "where people drop off" · best hours / niches / topics · follower growth · CSV export |
@@ -77,6 +79,18 @@ Set the DNS **A record** for your domain to the server IP before using `--email`
    (in "Testing" Google expires refresh tokens after 7 days).
 3. Credentials → OAuth client ID → **Desktop app** → run `npm run yt-auth`.
 4. New projects upload as **private** until the free YouTube API compliance audit is approved – submit the audit form early.
+
+**More platforms** (each is optional – fill only what you use; details in `.env.example`)
+
+| Platform | Setup | Free? / approval |
+|---|---|---|
+| LinkedIn | linkedin.com/developers app → *Share on LinkedIn* → redirect `<BASE_URL>/oauth/callback` → `npm run linkedin-auth` | free; company page + comments need *Community Management API* approval (`-- --org`) |
+| Google Business Profile | request GBP API access in Google Cloud, enable the 3 My Business APIs → `npm run gbp-auth` | free; Google reviews the access request (~14 days) |
+| Pinterest | business account + developers.pinterest.com app → redirect `<BASE_URL>/oauth/callback` → `npm run pinterest-auth` | free; pins are private until *Standard* access |
+| Threads | add the Threads use case to your Meta app → `npm run threads-token` | free, token refreshed weekly |
+| Bluesky | bsky.app → App passwords → `npm run set-key BLUESKY_HANDLE` and `BLUESKY_APP_PASSWORD` | free, no approval |
+| Telegram channel | bot from @BotFather, make it channel admin → `npm run set-key TELEGRAM_CHANNEL_ID` | free |
+| Reddit, Quora | nothing – assist mode is on by default (`ASSIST_PLATFORMS`) | – |
 
 **GitHub media repo** – add the public key printed by `install.sh` as a *Deploy key with write access*,
 then set `MEDIA_REPO_SSH` and `MEDIA_RAW_BASE` in `.env`. See [docs/SCHEDULE_FORMAT.md](docs/SCHEDULE_FORMAT.md).
