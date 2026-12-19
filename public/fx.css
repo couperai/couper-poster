@@ -58,3 +58,68 @@ nav button:not([data-tab='overview']):not([data-tab='calendar']):not([data-tab='
 .fx-bot{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c6ff3d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='8' width='16' height='12' rx='3'/%3E%3Cpath d='M12 8V4M9 4h6'/%3E%3Ccircle cx='9' cy='14' r='1.2'/%3E%3Ccircle cx='15' cy='14' r='1.2'/%3E%3Cpath d='M2 13v3M22 13v3'/%3E%3C/svg%3E");animation-delay:1.2s}
 .fx-typing{display:flex;justify-content:center;gap:5px;margin:-4px 0 10px}.fx-typing i{width:6px;height:6px;border-radius:50%;background:var(--lime);animation:fx-dots 1.2s infinite}.fx-typing i:nth-child(2){animation-delay:.15s}.fx-typing i:nth-child(3){animation-delay:.3s}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ===== side menu (☰) ===== */
+@keyframes fx-slidein{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+@keyframes fx-tab{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
+@keyframes fx-title{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+header{gap:14px}
+.fx-burger{width:40px;height:40px;border-radius:11px;border:1px solid var(--line);background:#171a15;display:inline-flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;cursor:pointer;transition:border-color .2s,transform .15s}
+.fx-burger:hover{border-color:var(--lime);transform:scale(1.04)}
+.fx-burger span{display:block;width:18px;height:2px;border-radius:2px;background:var(--text);transition:transform .3s,opacity .2s,width .3s}
+.fx-burger span:nth-child(2){width:12px;align-self:center}
+.fx-burger:hover span:nth-child(2){width:18px}
+body.fx-open .fx-burger span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+body.fx-open .fx-burger span:nth-child(2){opacity:0}
+body.fx-open .fx-burger span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.fx-title{font-weight:700;font-size:15px;color:var(--lime);margin-left:auto;padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:#141712}
+.fx-title.fx-in{animation:fx-title .35s ease}
+.fx-shade{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .3s;z-index:40}
+body.fx-open .fx-shade{opacity:1;pointer-events:auto}
+.fx-drawer{position:fixed;top:0;left:0;bottom:0;width:min(290px,86vw);background:#10130e;border-right:1px solid var(--line);z-index:50;display:flex;flex-direction:column;padding:14px;transform:translateX(-105%);transition:transform .35s cubic-bezier(.2,.9,.2,1);box-shadow:20px 0 60px rgba(0,0,0,.5)}
+body.fx-open .fx-drawer{transform:none}
+.fx-drawer-head{display:flex;align-items:center;gap:10px;font-size:16px;padding:4px 4px 14px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.fx-close{margin-left:auto;background:none;border:0;color:var(--mute);font-size:26px;line-height:1;cursor:pointer;transition:transform .2s,color .2s}.fx-close:hover{color:var(--lime);transform:rotate(90deg)}
+.fx-drawer #tabs{display:flex;flex-direction:column;gap:4px;flex:1;overflow:auto}
+.fx-drawer #tabs button{justify-content:flex-start;width:100%;padding:11px 12px;font-size:15px;border-radius:10px;gap:12px}
+.fx-drawer #tabs button::before{width:20px;height:20px}
+.fx-drawer #tabs button:hover{background:#1a1e17;color:var(--text)}
+.fx-drawer #tabs button.on{background:linear-gradient(90deg,rgba(198,255,61,.16),rgba(198,255,61,.02));color:var(--lime);box-shadow:inset 3px 0 0 var(--lime)}
+body.fx-open .fx-drawer #tabs button{animation:fx-slidein .35s ease both}
+body.fx-open .fx-drawer #tabs button:nth-child(1){animation-delay:0.03s}
+body.fx-open .fx-drawer #tabs button:nth-child(2){animation-delay:0.06s}
+body.fx-open .fx-drawer #tabs button:nth-child(3){animation-delay:0.09s}
+body.fx-open .fx-drawer #tabs button:nth-child(4){animation-delay:0.12s}
+body.fx-open .fx-drawer #tabs button:nth-child(5){animation-delay:0.15s}
+body.fx-open .fx-drawer #tabs button:nth-child(6){animation-delay:0.18s}
+body.fx-open .fx-drawer #tabs button:nth-child(7){animation-delay:0.21s}
+body.fx-open .fx-drawer #tabs button:nth-child(8){animation-delay:0.24s}
+body.fx-open .fx-drawer #tabs button:nth-child(9){animation-delay:0.27s}
+body.fx-open .fx-drawer #tabs button:nth-child(10){animation-delay:0.30s}
+body.fx-open .fx-drawer #tabs button:nth-child(11){animation-delay:0.33s}
+body.fx-open .fx-drawer #tabs button:nth-child(12){animation-delay:0.36s}
+.fx-drawer-foot{margin:10px 0 0!important;padding-top:12px;border-top:1px solid var(--line);display:grid!important;grid-template-columns:1fr auto;gap:8px}
+/* ===== motion background (dashboard only) ===== */
+@keyframes fx-aurora{0%{transform:translate(0,0) rotate(0deg) scale(1)}33%{transform:translate(8%,6%) rotate(40deg) scale(1.1)}66%{transform:translate(-6%,4%) rotate(-20deg) scale(.95)}100%{transform:translate(0,0) rotate(0deg) scale(1)}}
+@keyframes fx-gridmove{to{background-position:28px 28px}}
+#app::before{content:'';position:fixed;inset:-20%;z-index:0;pointer-events:none;opacity:.55;
+  background:radial-gradient(38% 30% at 20% 25%,rgba(198,255,61,.13),transparent 70%),radial-gradient(34% 28% at 80% 20%,rgba(109,179,255,.12),transparent 70%),radial-gradient(40% 30% at 60% 85%,rgba(168,120,255,.10),transparent 70%);
+  animation:fx-aurora 26s ease-in-out infinite}
+#app::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.35;
+  background-image:radial-gradient(rgba(255,255,255,.09) 1px,transparent 1px);background-size:28px 28px;animation:fx-gridmove 6s linear infinite;
+  -webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 75%);mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 75%)}
+#app>header,#app>main,#app>footer{position:relative;z-index:1}
+#app>header{background:rgba(11,13,10,.78);backdrop-filter:blur(12px)}
+/* tab change slides in */
+.tab:not(.hidden){animation:fx-tab .4s cubic-bezier(.2,.9,.2,1)}
+/* ===== cards: spotlight + orbiting border on KPIs ===== */
+@property --fx-ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes fx-orbit{to{--fx-ang:360deg}}
+.card{position:relative;transition:transform .25s,border-color .25s,box-shadow .25s}
+.card:not(.kpi):hover{border-color:#3d4a2a;box-shadow:0 10px 30px rgba(0,0,0,.35);background-image:radial-gradient(280px circle at var(--mx,50%) var(--my,50%),rgba(198,255,61,.07),transparent 65%)}
+.tab:not(.hidden) .kpi{border:1px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,conic-gradient(from var(--fx-ang),var(--line) 0 62%,rgba(198,255,61,.9) 80%,var(--line) 96%) border-box;animation:fx-up .4s ease both,fx-orbit 7s linear infinite}
+.tab:not(.hidden) .kpi:nth-child(2){animation-delay:.06s,-1.4s}.tab:not(.hidden) .kpi:nth-child(3){animation-delay:.12s,-2.8s}.tab:not(.hidden) .kpi:nth-child(4){animation-delay:.18s,-4.2s}.tab:not(.hidden) .kpi:nth-child(5){animation-delay:.24s,-5.6s}
+.kpi:hover{transform:translateY(-3px)}
+.kpi .v{font-variant-numeric:tabular-nums}
+.card h3{transition:letter-spacing .3s}.card:hover h3{letter-spacing:.2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.fx-drawer{transition:none}}
