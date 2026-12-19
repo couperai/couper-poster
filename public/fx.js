@@ -47,7 +47,7 @@
   if (app && !$('.fx-bg', app)) {
     const bg = document.createElement('div'); bg.className = 'fx-bg'; bg.setAttribute('aria-hidden', 'true');
     bg.innerHTML = '<div class="fx-ring"></div><div class="fx-ring r2"></div><div class="fx-mark">COUPER AI</div>';
-    if (!reduce) for (let i = 0; i < 18; i++) {
+    if (false) for (let i = 0; i < 18; i++) { // particles now drawn by galaxy.js
       const p = document.createElement('i'); p.className = 'fx-p' + (i % 3 === 1 ? ' b' : i % 3 === 2 ? ' v' : '');
       const size = 3 + (i * 7) % 6;
       p.style.cssText = `left:${(i * 53) % 100}%;width:${size}px;height:${size}px;animation-duration:${14 + (i * 5) % 12}s;animation-delay:${-(i * 1.7) % 20}s`;
