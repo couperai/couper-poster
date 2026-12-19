@@ -1,4 +1,4 @@
-/* Couper AI background: simple moving stars on the off-white page (couperai.com look).
+/* Couper AI background: a web of small moving stars on the off-white page (couperai.com look).
    Small navy/teal dots drift slowly and twinkle, with a light depth shift on mouse move.
    Pauses when the tab is hidden; still for reduced motion. Also runs scroll reveal for [data-reveal]. */
 (() => {
@@ -11,7 +11,7 @@
   document.body.prepend(cv);
   const ctx = cv.getContext('2d');
   const COLS = ['20,33,61', '11,110,110', '43,108,176'];
-  let W = 0, H = 0, stars = [], mx = 0.5, my = 0.5, sx = 0.5, sy = 0.5;
+  let hasMouse = false, W = 0, H = 0, stars = [], mx = 0.5, my = 0.5, sx = 0.5, sy = 0.5;
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -32,9 +32,21 @@
     ctx.clearRect(0, 0, W, H);
     sx += (mx - sx) * 0.05; sy += (my - sy) * 0.05;
     const ox = (sx - 0.5) * 24, oy = (sy - 0.5) * 24;
+    // web of thin lines between nearby stars (and to the cursor)
+    const pts = stars.map(s => [s.x + ox * s.z, s.y + oy * s.z]);
+    const cx = mx * W, cy = my * H, LINK = 120;
+    ctx.lineWidth = 0.7;
+    for (let i = 0; i < pts.length; i++) {
+      const [x1, y1] = pts[i];
+      for (let j = i + 1; j < pts.length; j++) {
+        const dx = x1 - pts[j][0], dy = y1 - pts[j][1], d2 = dx * dx + dy * dy;
+        if (d2 < LINK * LINK) { ctx.strokeStyle = `rgba(11,110,110,${0.16 * (1 - Math.sqrt(d2) / LINK)})`; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(pts[j][0], pts[j][1]); ctx.stroke(); }
+      }
+      if (hasMouse) { const dx = x1 - cx, dy = y1 - cy, d = Math.sqrt(dx * dx + dy * dy); if (d < 170) { ctx.strokeStyle = `rgba(16,185,129,${0.35 * (1 - d / 170)})`; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(cx, cy); ctx.stroke(); } }
+    }
     for (const s of stars) {
       if (!reduce) {
-        s.y -= 0.12 * s.z; s.x += 0.04 * s.z;       // slow upward drift
+        s.y -= 0.18 * s.z; s.x += 0.06 * s.z;       // slow upward drift
         if (s.y < -4) { s.y = H + 4; s.x = Math.random() * W; }
         if (s.x > W + 4) s.x = -4;
       }
@@ -56,7 +68,7 @@
     requestAnimationFrame(loop);
   }
   addEventListener('resize', resize);
-  addEventListener('pointermove', e => { mx = e.clientX / W; my = e.clientY / H; }, { passive: true });
+  addEventListener('pointermove', e => { hasMouse = true; mx = e.clientX / W; my = e.clientY / H; }, { passive: true });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !reduce) requestAnimationFrame(loop); });
   resize();
   if (reduce) draw(0); else requestAnimationFrame(loop);
