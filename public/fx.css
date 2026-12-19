@@ -123,3 +123,55 @@ body.fx-open .fx-drawer #tabs button:nth-child(12){animation-delay:0.36s}
 .kpi .v{font-variant-numeric:tabular-nums}
 .card h3{transition:letter-spacing .3s}.card:hover h3{letter-spacing:.2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.fx-drawer{transition:none}}
+
+/* ===== brand background (not plain black) ===== */
+html,body{background:#080c0b}
+#app{min-height:100vh;background:
+  radial-gradient(1200px 600px at 0% 0%,rgba(198,255,61,.10),transparent 60%),
+  radial-gradient(900px 600px at 100% 10%,rgba(109,179,255,.10),transparent 60%),
+  radial-gradient(1000px 700px at 50% 110%,rgba(168,120,255,.10),transparent 60%),
+  linear-gradient(160deg,#0e1611 0%,#0a0f12 45%,#110e18 100%) fixed}
+#app::before{opacity:.95}
+.card{background-color:rgba(23,27,21,.72);backdrop-filter:blur(6px)}
+.tab:not(.hidden) .kpi{background:linear-gradient(rgba(23,27,21,.92),rgba(23,27,21,.92)) padding-box,conic-gradient(from var(--fx-ang),var(--line) 0 62%,rgba(198,255,61,.9) 80%,var(--line) 96%) border-box}
+/* giant brand watermark + rising particles */
+@keyframes fx-sweep{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@keyframes fx-rise2{0%{transform:translateY(0) scale(.6);opacity:0}10%{opacity:.9}100%{transform:translateY(-105vh) scale(1.1);opacity:0}}
+@keyframes fx-orbit-ring{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.fx-bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.fx-mark{position:absolute;left:50%;bottom:-2vw;transform:translateX(-50%);white-space:nowrap;font:900 13vw/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.04em;
+  color:transparent;-webkit-text-stroke:1px rgba(198,255,61,.10);
+  background:linear-gradient(90deg,rgba(198,255,61,0) 0%,rgba(198,255,61,.10) 25%,rgba(109,179,255,.09) 50%,rgba(198,255,61,0) 75%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;animation:fx-sweep 12s linear infinite}
+.fx-ring{position:absolute;top:46%;left:50%;width:70vmin;height:70vmin;border-radius:50%;border:1px dashed rgba(198,255,61,.07);transform:translate(-50%,-50%);animation:fx-orbit-ring 60s linear infinite}
+.fx-ring::before{content:'';position:absolute;top:-5px;left:50%;width:10px;height:10px;border-radius:50%;background:var(--lime);box-shadow:0 0 18px 4px rgba(198,255,61,.45)}
+.fx-ring.r2{width:100vmin;height:100vmin;border-color:rgba(109,179,255,.06);animation-duration:90s;animation-direction:reverse}
+.fx-ring.r2::before{background:var(--blue);box-shadow:0 0 18px 4px rgba(109,179,255,.45)}
+.fx-p{position:absolute;bottom:-12px;width:6px;height:6px;border-radius:50%;background:var(--lime);box-shadow:0 0 10px rgba(198,255,61,.7);opacity:0;animation:fx-rise2 linear infinite}
+.fx-p.b{background:var(--blue);box-shadow:0 0 10px rgba(109,179,255,.7)}.fx-p.v{background:#b38cff;box-shadow:0 0 10px rgba(179,140,255,.7)}
+/* header: animated brand line + shimmering "by Couper Ai Technologies" */
+@keyframes fx-line{0%{background-position:0 0}100%{background-position:300px 0}}
+@keyframes fx-textshine{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+#app>header{border-bottom:0}
+#app>header::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,var(--lime),var(--blue),#b38cff,transparent);background-size:300px 2px;animation:fx-line 3s linear infinite;opacity:.8}
+.fx-by{font-weight:600!important;font-size:11px!important;background:linear-gradient(90deg,#9aa392,#c6ff3d,#6db3ff,#9aa392);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:fx-textshine 5s linear infinite}
+/* floating "Made by Couper Ai Technologies" badge */
+@keyframes fx-badge-in{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.fx-badge{position:fixed;right:18px;bottom:18px;z-index:30;display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:99px;text-decoration:none!important;color:var(--text)!important;font-size:12px;
+  border:1px solid transparent;background:linear-gradient(rgba(16,19,14,.92),rgba(16,19,14,.92)) padding-box,conic-gradient(from var(--fx-ang),#2a2f26 0 55%,#c6ff3d 75%,#6db3ff 88%,#2a2f26 100%) border-box;
+  box-shadow:0 10px 30px rgba(0,0,0,.45);animation:fx-badge-in .6s ease .6s both,fx-orbit 5s linear infinite;transition:transform .2s}
+.fx-badge:hover{transform:translateY(-2px) scale(1.03)}
+.fx-badge .logo{width:26px;height:26px;font-size:13px}
+.fx-badge small{display:block;color:var(--mute);font-size:10px;line-height:1.1}
+.fx-badge b{display:block;line-height:1.2;background:linear-gradient(90deg,#eef2e8,#c6ff3d,#eef2e8);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:fx-textshine 4s linear infinite}
+@media(max-width:700px){.fx-badge{right:10px;bottom:10px;padding:5px 10px 5px 5px}.fx-badge small{display:none}.fx-mark{font-size:22vw}}
+/* footer branding */
+.brand-foot{position:relative;z-index:1}
+.brand-foot a{background:linear-gradient(90deg,#c6ff3d,#6db3ff,#c6ff3d);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;font-weight:700;animation:fx-textshine 4s linear infinite}
+/* empty states ("Nothing") get a small radar animation */
+@keyframes fx-radar{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.8);opacity:0}}
+.fx-empty{display:flex;align-items:center;gap:12px;padding:6px 0}
+.fx-empty::before{content:'';flex:none;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle,var(--lime) 0 3px,transparent 4px),radial-gradient(circle,transparent 8px,rgba(198,255,61,.35) 9px,transparent 10px);box-shadow:0 0 0 0 rgba(198,255,61,.4);animation:fx-ring 2.2s ease-out infinite}
+/* card titles: emoji gently bounces on hover */
+@keyframes fx-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-4px)}}
+.card:hover h3{animation:fx-hop .6s ease}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.fx-p{display:none}}

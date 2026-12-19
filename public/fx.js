@@ -41,6 +41,37 @@
   new MutationObserver(syncTitle).observe(tabs, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true, characterData: true });
   syncTitle();
 
+
+  // ---- brand background: giant "COUPER AI" watermark, orbit rings, rising particles ----
+  const app = $('#app');
+  if (app && !$('.fx-bg', app)) {
+    const bg = document.createElement('div'); bg.className = 'fx-bg'; bg.setAttribute('aria-hidden', 'true');
+    bg.innerHTML = '<div class="fx-ring"></div><div class="fx-ring r2"></div><div class="fx-mark">COUPER AI</div>';
+    if (!reduce) for (let i = 0; i < 18; i++) {
+      const p = document.createElement('i'); p.className = 'fx-p' + (i % 3 === 1 ? ' b' : i % 3 === 2 ? ' v' : '');
+      const size = 3 + (i * 7) % 6;
+      p.style.cssText = `left:${(i * 53) % 100}%;width:${size}px;height:${size}px;animation-duration:${14 + (i * 5) % 12}s;animation-delay:${-(i * 1.7) % 20}s`;
+      bg.appendChild(p);
+    }
+    app.insertBefore(bg, app.firstChild);
+  }
+
+  // ---- "Made by Couper Ai Technologies" branding ----
+  const by = header.querySelector('.brand .mute');
+  if (by) { by.textContent = 'by Couper Ai Technologies'; by.classList.add('fx-by'); }
+  if (!$('.fx-badge')) {
+    const a = document.createElement('a');
+    a.className = 'fx-badge'; a.href = 'https://github.com/couperai/couper-poster'; a.target = '_blank'; a.rel = 'noopener';
+    a.innerHTML = '<span class="logo">P</span><span><small>Made by</small><b>Couper Ai Technologies</b></span>';
+    app.appendChild(a);
+  }
+
+  // ---- empty states ("Nothing" / "Kuch nahi") get a small radar animation ----
+  const EMPTY = new Set(['Nothing', 'Kuch nahi']);
+  const markEmpty = () => document.querySelectorAll('.tab:not(.hidden) p.mute:not(.fx-empty)').forEach(p => { if (EMPTY.has(p.textContent.trim())) p.classList.add('fx-empty'); });
+  new MutationObserver(markEmpty).observe($('main'), { subtree: true, childList: true });
+  markEmpty();
+
   // ---- numbers count up from 0 when a KPI card appears ----
   const fmt = new Intl.NumberFormat('en-IN');
   function countUp(el) {
