@@ -2,7 +2,7 @@
 window.I18N = {
   hi: {
     username: 'Username', password: 'Password', login: 'Login karein', logout: 'Logout',
-    t_overview: 'Overview', t_calendar: 'Calendar', t_posts: 'Posts', t_stats: 'Stats', t_inbox: 'Inbox', t_settings: 'Settings', t_viral: 'Growth 🔥', t_pro: 'Pro ✨', pro_hint: 'Ye features Couper Poster Pro mein hain (Couper Ai Technologies).', pro_more: 'Pro ke baare mein jaaniye',
+    t_overview: 'Overview', t_calendar: 'Calendar', t_posts: 'Posts', t_stats: 'Stats', t_inbox: 'Inbox', t_settings: 'Settings', t_viral: 'Growth 🔥', t_pro: 'Pro', pro_hint: 'Ye features Couper Poster Pro mein hain (Couper Ai Technologies).', pro_more: 'Pro ke baare mein jaaniye',
     new_post: 'Nayi post', type: 'Type', when: 'Kab', auto_time: 'Best time khud chuno', platforms: 'Platform', video_url: 'Video link',
     cover_url: 'Cover / thumbnail link', images: 'Image links (har line mein ek)', caption: 'Caption (IG/FB)', per_platform: 'Har platform ka alag option',
     niche: 'Niche', topic: 'Topic', close: 'Band karo', save: 'Save karo',
@@ -29,7 +29,7 @@ window.I18N = {
   },
   en: {
     username: 'Username', password: 'Password', login: 'Log in', logout: 'Logout',
-    t_overview: 'Overview', t_calendar: 'Calendar', t_posts: 'Posts', t_stats: 'Stats', t_inbox: 'Inbox', t_settings: 'Settings', t_viral: 'Growth 🔥', t_pro: 'Pro ✨', pro_hint: 'These features are part of Couper Poster Pro by Couper Ai Technologies.', pro_more: 'Learn about Pro',
+    t_overview: 'Overview', t_calendar: 'Calendar', t_posts: 'Posts', t_stats: 'Stats', t_inbox: 'Inbox', t_settings: 'Settings', t_viral: 'Growth 🔥', t_pro: 'Pro', pro_hint: 'These features are part of Couper Poster Pro by Couper Ai Technologies.', pro_more: 'Learn about Pro',
     new_post: 'New post', type: 'Type', when: 'When', auto_time: 'Pick best time automatically', platforms: 'Platforms', video_url: 'Video URL',
     cover_url: 'Cover / thumbnail URL', images: 'Image URLs (one per line)', caption: 'Caption (IG/FB)', per_platform: 'Per-platform options',
     niche: 'Niche', topic: 'Topic', close: 'Close', save: 'Save',
