@@ -4,11 +4,11 @@
    Also runs scroll reveal for [data-reveal]. */
 (() => {
   if (window.__couperGalaxy) return; window.__couperGalaxy = 1;
-  document.documentElement.classList.add('fx-js', 'fx-space');
+  document.documentElement.classList.add('fx-js');
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cv = document.createElement('canvas');
   cv.className = 'fx-galaxy'; cv.setAttribute('aria-hidden', 'true');
-  cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;background:#050816';
+  cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;background:#f6f7f9';
   document.body.prepend(cv);
   const ctx = cv.getContext('2d');
   const TAU = Math.PI * 2;
@@ -50,37 +50,28 @@
   })();
 
   // ---------- sky layer (re-made on resize) ----------
-  let W = 0, H = 0, dpr = 1, sky = null, stars = [], shoot = null, mx = 0.5, my = 0.5, scrollY0 = 0;
+  let sx0 = 0.5, sy0 = 0.5, W = 0, H = 0, dpr = 1, sky = null, stars = [], shoot = null, mx = 0.5, my = 0.5, scrollY0 = 0;
   function paintSky() {
     sky = mk(Math.round(W * dpr), Math.round(H * dpr));
     const g = sky.getContext('2d'); g.scale(dpr, dpr);
-    const bg = g.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#060a1c'); bg.addColorStop(0.45, '#0b1030'); bg.addColorStop(1, '#070a1a');
+    const bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#fbfbf8'); bg.addColorStop(0.5, '#f6f7f9'); bg.addColorStop(1, '#f1f4f8');
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    g.globalCompositeOperation = 'lighter';
-    const neb = [[0.25, 0.3, 0.55, '88,52,170', 0.22], [0.7, 0.55, 0.5, '30,120,160', 0.2], [0.5, 0.15, 0.4, '170,60,140', 0.12], [0.15, 0.85, 0.45, '20,110,110', 0.16], [0.9, 0.1, 0.35, '60,80,190', 0.14]];
-    for (const [x, y, r, c, a] of neb) {
+    const neb = [[0.2, 0.25, 0.5, '62,196,186', 0.10], [0.8, 0.6, 0.5, '43,108,176', 0.08], [0.55, 0.1, 0.4, '150,120,220', 0.07], [0.1, 0.9, 0.4, '11,110,110', 0.06]];
+    for (const [x, y, r, c, al] of neb) {
       const R = Math.max(W, H) * r, gr = g.createRadialGradient(x * W, y * H, 0, x * W, y * H, R);
-      gr.addColorStop(0, `rgba(${c},${a})`); gr.addColorStop(0.5, `rgba(${c},${a * 0.35})`); gr.addColorStop(1, `rgba(${c},0)`);
+      gr.addColorStop(0, `rgba(${c},${al})`); gr.addColorStop(1, `rgba(${c},0)`);
       g.fillStyle = gr; g.fillRect(0, 0, W, H);
     }
-    // milky way band: diagonal glow + dense dust of tiny stars
     g.save(); g.translate(W / 2, H / 2); g.rotate(-0.42);
-    const L = Math.hypot(W, H), band = Math.min(W, H) * 0.22;
-    const bgr = g.createLinearGradient(0, -band, 0, band);
-    bgr.addColorStop(0, 'rgba(150,140,220,0)'); bgr.addColorStop(0.5, 'rgba(190,180,255,.10)'); bgr.addColorStop(1, 'rgba(150,140,220,0)');
-    g.fillStyle = bgr; g.fillRect(-L / 2, -band, L, band * 2);
+    const L = Math.hypot(W, H), band = Math.min(W, H) * 0.2;
     seed = 99;
-    const n = Math.round((W * H) / 600);
+    const n = Math.round((W * H) / 1400);
     for (let i = 0; i < n; i++) {
       const x = (rnd() - 0.5) * L, gy = (rnd() + rnd() + rnd() - 1.5) / 1.5 * band;
-      g.fillStyle = `rgba(${rnd() < 0.2 ? '255,220,200' : '210,220,255'},${0.15 + rnd() * 0.45})`;
-      g.fillRect(x, gy, rnd() < 0.9 ? 0.8 : 1.4, rnd() < 0.9 ? 0.8 : 1.4);
+      g.fillStyle = `rgba(${rnd() < 0.3 ? '11,110,110' : '20,33,61'},${0.05 + rnd() * 0.12})`; g.fillRect(x, gy, 1, 1);
     }
     g.restore();
-    // scattered faint stars everywhere
-    for (let i = 0; i < n / 3; i++) { g.fillStyle = `rgba(220,230,255,${0.1 + rnd() * 0.4})`; g.fillRect(rnd() * W, rnd() * H, 0.9, 0.9); }
-    g.globalCompositeOperation = 'source-over';
   }
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -88,7 +79,7 @@
     paintSky();
     seed = 3;
     const n = Math.round(Math.min(220, (W * H) / 6000));
-    const cols = ['255,255,255', '200,220,255', '255,230,200', '160,240,235'];
+    const cols = ['20,33,61', '11,110,110', '43,108,176', '62,150,190'];
     stars = Array.from({ length: n }, () => ({ x: rnd() * W, y: rnd() * H, z: 0.3 + rnd() * 0.9, r: 0.5 + rnd() * 1.5, c: cols[Math.floor(rnd() * 4)], tw: rnd() * TAU, sp: 0.6 + rnd() * 1.6 }));
     if (reduce) draw(0);
   }
@@ -97,27 +88,26 @@
   function layout() {
     const small = W < 760;
     const r = Math.max(70, Math.min(small ? 120 : 230, Math.min(W, H) * (small ? 0.22 : 0.26)));
-    const px = (mx - 0.5) * 30, py = (my - 0.5) * 20 - Math.min(scrollY0, 2000) * 0.03;
+    sx0 += (mx - sx0) * 0.06; sy0 += (my - sy0) * 0.06;
+    const px = (sx0 - 0.5) * 70, py = (sy0 - 0.5) * 45 - Math.min(scrollY0, 2000) * 0.04;
     return {
-      sun: { x: W * (small ? 0.06 : 0.035) - px * 0.3, y: H * (small ? 0.05 : 0.07) - py * 0.3, r: Math.max(24, Math.min(W, H) * 0.045) },
+      sun: { x: W * (small ? 0.06 : 0.04) - px * 0.35, y: H * (small ? 0.06 : 0.09) - py * 0.35, r: Math.max(24, Math.min(W, H) * 0.045) },
       earth: { x: W * (small ? 0.78 : 0.84) + px, y: H * (small ? 0.86 : 0.74) + py, r },
     };
   }
   function drawSun(s, t) {
     const pulse = 1 + 0.06 * Math.sin(t / 900);
-    ctx.globalCompositeOperation = 'lighter';
     const halo = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 7 * pulse);
-    halo.addColorStop(0, 'rgba(255,210,140,.55)'); halo.addColorStop(0.25, 'rgba(255,160,80,.18)'); halo.addColorStop(1, 'rgba(255,120,60,0)');
+    halo.addColorStop(0, 'rgba(255,190,90,.45)'); halo.addColorStop(0.25, 'rgba(255,170,70,.14)'); halo.addColorStop(1, 'rgba(255,120,60,0)');
     ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 7 * pulse, 0, TAU); ctx.fill();
     ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(t / 20000);
     for (let i = 0; i < 12; i++) {
       ctx.rotate(TAU / 12);
       const len = s.r * (2.2 + (i % 3) * 0.6) * pulse;
-      const rg = ctx.createLinearGradient(0, 0, len, 0); rg.addColorStop(0, 'rgba(255,220,160,.22)'); rg.addColorStop(1, 'rgba(255,220,160,0)');
+      const rg = ctx.createLinearGradient(0, 0, len, 0); rg.addColorStop(0, 'rgba(255,170,60,.30)'); rg.addColorStop(1, 'rgba(255,170,60,0)');
       ctx.fillStyle = rg; ctx.beginPath(); ctx.moveTo(0, -s.r * 0.18); ctx.lineTo(len, 0); ctx.lineTo(0, s.r * 0.18); ctx.fill();
     }
     ctx.restore();
-    ctx.globalCompositeOperation = 'source-over';
     const core = ctx.createRadialGradient(s.x - s.r * 0.3, s.y - s.r * 0.3, 0, s.x, s.y, s.r);
     core.addColorStop(0, '#fffbe8'); core.addColorStop(0.6, '#ffd27a'); core.addColorStop(1, '#ff9d3c');
     ctx.fillStyle = core; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, TAU); ctx.fill();
@@ -143,11 +133,9 @@
   function drawEarth(e, s, t) {
     const { x, y, r } = e;
     // atmosphere glow
-    ctx.globalCompositeOperation = 'lighter';
     const atm = ctx.createRadialGradient(x, y, r * 0.9, x, y, r * 1.35);
-    atm.addColorStop(0, 'rgba(90,180,255,.45)'); atm.addColorStop(0.4, 'rgba(62,196,186,.15)'); atm.addColorStop(1, 'rgba(60,120,255,0)');
+    atm.addColorStop(0, 'rgba(60,150,230,.35)'); atm.addColorStop(0.4, 'rgba(62,196,186,.12)'); atm.addColorStop(1, 'rgba(60,120,255,0)');
     ctx.fillStyle = atm; ctx.beginPath(); ctx.arc(x, y, r * 1.35, 0, TAU); ctx.fill();
-    ctx.globalCompositeOperation = 'source-over';
     ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.clip();
     compose(t); sphereMap(x, y, r);
     // day/night shading from the sun's direction
@@ -172,7 +160,7 @@
     return { x: e.x + ox * Math.cos(tilt) - oy * Math.sin(tilt), y: e.y + ox * Math.sin(tilt) + oy * Math.cos(tilt), r: e.r * 0.2, front: Math.sin(ang) > 0 };
   }
   function drawOrbit(e) {
-    ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(-0.28); ctx.strokeStyle = 'rgba(160,200,255,.14)'; ctx.lineWidth = 1; ctx.setLineDash([3, 6]);
+    ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(-0.28); ctx.strokeStyle = 'rgba(20,33,61,.18)'; ctx.lineWidth = 1; ctx.setLineDash([3, 6]);
     ctx.beginPath(); ctx.ellipse(0, 0, e.r * 1.75, e.r * 0.42, 0, 0, TAU); ctx.stroke(); ctx.restore();
   }
   function drawMoon(m, s) {
@@ -183,13 +171,37 @@
     ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(m.x, m.y, m.r + 0.5, 0, TAU); ctx.fill();
   }
 
+  // small planets on big orbits around the sun (solar system feel)
+  const PLANETS = [{ k: 0.42, sp: 1 / 9000, r: 9, c1: '#f0a27a', c2: '#b4532a', ring: false, ph: 0.6 }, { k: 0.66, sp: 1 / 15000, r: 14, c1: '#f3dca0', c2: '#b8935a', ring: true, ph: 2.2 }, { k: 0.9, sp: 1 / 24000, r: 7, c1: '#9ec9f0', c2: '#3b6ea8', ring: false, ph: 4.1 }];
+  function drawPlanets(sun, t) {
+    const D = Math.hypot(W, H);
+    for (const p of PLANETS) {
+      const a = D * p.k, b = a * 0.42, ang = p.ph + t * p.sp;
+      ctx.save(); ctx.translate(sun.x, sun.y); ctx.rotate(0.5);
+      ctx.strokeStyle = 'rgba(20,33,61,.10)'; ctx.setLineDash([2, 7]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(0, 0, a, b, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+      const x = Math.cos(ang) * a, y = Math.sin(ang) * b;
+      const gr = ctx.createRadialGradient(x - p.r * 0.4, y - p.r * 0.4, 1, x, y, p.r);
+      gr.addColorStop(0, p.c1); gr.addColorStop(1, p.c2);
+      if (p.ring) { ctx.strokeStyle = 'rgba(184,147,90,.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, p.r * 2, p.r * 0.6, -0.5, 0, TAU); ctx.stroke(); }
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, p.r, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+  }
+  function drawGlow() {
+    const x = mx * W, y = my * H, R = 220;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, R);
+    g.addColorStop(0, 'rgba(62,196,186,.12)'); g.addColorStop(1, 'rgba(62,196,186,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - R, y - R, R * 2, R * 2);
+  }
+
   // ---------- frame ----------
   function draw(t) {
     ctx.drawImage(sky, 0, 0, W, H);
     const ox = (mx - 0.5) * 18, oy = (my - 0.5) * 18;
     for (const st of stars) {
       if (!reduce) { st.x += 0.02 * st.z; if (st.x > W + 4) st.x = -4; }
-      const al = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(st.tw + t / 1000 * st.sp));
+      const al = 0.15 + 0.45 * (0.5 + 0.5 * Math.sin(st.tw + t / 1000 * st.sp));
       const sx = st.x + ox * st.z, sy = st.y + oy * st.z;
       ctx.fillStyle = `rgba(${st.c},${al})`; ctx.beginPath(); ctx.arc(sx, sy, st.r * st.z, 0, TAU); ctx.fill();
       if (st.r > 1.6) { ctx.strokeStyle = `rgba(${st.c},${al * 0.4})`; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(sx - 5, sy); ctx.lineTo(sx + 5, sy); ctx.moveTo(sx, sy - 5); ctx.lineTo(sx, sy + 5); ctx.stroke(); }
@@ -198,12 +210,14 @@
       if (!shoot && Math.random() < 0.006) shoot = { x: Math.random() * W * 0.8, y: Math.random() * H * 0.5, life: 0 };
       if (shoot) {
         const L = ++shoot.life, x = shoot.x + L * 11, y = shoot.y + L * 5;
-        const g = ctx.createLinearGradient(x - 120, y - 55, x, y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(220,240,255,.85)');
+        const g = ctx.createLinearGradient(x - 120, y - 55, x, y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(11,110,110,.7)');
         ctx.strokeStyle = g; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x - 120, y - 55); ctx.lineTo(x, y); ctx.stroke();
         if (L > 40) shoot = null;
       }
     }
+    if (!reduce) drawGlow();
     const { sun, earth } = layout();
+    drawPlanets(sun, t);
     drawSun(sun, t);
     const moon = moonPos(earth, t);
     drawOrbit(earth);

@@ -239,14 +239,11 @@ nav button{color:#5b6b82}nav button.on{background:#e8f4f3;color:#0b6e6e}
 [data-reveal]{transition:opacity .7s ease,transform .7s ease,filter .7s ease}.fx-js [data-reveal]:not(.fx-shown){opacity:0;transform:translateY(18px);filter:blur(2px)}
 
 
-/* deep-space galaxy background (galaxy.js draws sun, Earth with Couper AI, moon) */
-html,body{background:#050816!important}
+/* light solar-system background (galaxy.js) */
+html,body{background:#f6f7f9!important}
 .fx-bg,.fx-mark,.fx-ring{display:none!important}
-#app>footer,#app>footer *{color:#a9b7cc!important}#app>footer a{color:#7ee0d8!important}
-#app>main>section>h2,#app>main>section>h3,#app>main>section>p.mute{color:#e8eef7}
-#app>header{background:rgba(255,255,255,.88)!important;backdrop-filter:blur(14px)}
-.card{background:rgba(255,255,255,.94)!important;box-shadow:0 10px 40px rgba(0,0,0,.35)!important}
+.card{background:rgba(255,255,255,.92)!important;backdrop-filter:blur(6px)}
+h1,h2,h3,.kpi .v{color:#0f1b33;font-weight:600}
 .login::before,.login::after{display:none}
-.login .card{background:rgba(255,255,255,.95)!important;box-shadow:0 30px 90px rgba(0,0,0,.5)!important}
-.login .card a{color:#0b6e6e}
+.login .card{background:rgba(255,255,255,.94)!important}
 @media (prefers-reduced-motion:reduce){[data-reveal]{opacity:1;transform:none;filter:none}}
