@@ -271,6 +271,7 @@ body{font-size:15.5px}
 /* drawer menu: scroll up/down only, never sideways, so the last items (Settings) are always reachable */
 .fx-drawer #tabs{overflow-y:auto!important;overflow-x:hidden!important;flex-wrap:nowrap!important;min-height:0}
 .fx-drawer #tabs > *{flex-shrink:0;max-width:100%}
+.fx-drawer #tabs button{padding:9px 12px!important}
 .fx-sub{margin:-2px 0 6px 44px;padding:8px 10px;border-left:2px solid rgba(11,138,132,.25);font-size:13px;display:flex;flex-direction:column;gap:4px}
 .fx-sub .fx-sub-count{color:#5b6b82;font-weight:600}
 .fx-sub .fx-sub-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
