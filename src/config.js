@@ -134,19 +134,41 @@ cfg.dbPath = path.join(cfg.dataDir, 'poster.db');
 fs.mkdirSync(cfg.dataDir, { recursive: true });
 process.env.TZ = cfg.tz;
 
-cfg.has = {
-  instagram: !!(cfg.igUserId && (cfg.igToken || cfg.fbPageToken)),
-  facebook: !!(cfg.fbPageId && cfg.fbPageToken),
-  youtube: !!(cfg.googleClientId && cfg.googleClientSecret && cfg.ytRefreshToken),
-  linkedin: !!(cfg.linkedinToken && cfg.linkedinAuthor),
-  gbp: !!(cfg.googleClientId && cfg.googleClientSecret && cfg.gbpRefreshToken && cfg.gbpAccountId && cfg.gbpLocationId),
-  pinterest: !!(cfg.pinterestClientId && cfg.pinterestClientSecret && cfg.pinterestRefreshToken && cfg.pinterestBoardId),
-  threads: !!(cfg.threadsUserId && cfg.threadsToken),
-  bluesky: !!(cfg.blueskyHandle && cfg.blueskyAppPassword),
-  telegram: !!(cfg.telegramChannelBotToken && cfg.telegramChannelId),
-  reddit: cfg.assistPlatforms.includes('reddit'),
-  quora: cfg.assistPlatforms.includes('quora'),
-  repo: !!cfg.mediaRepoSsh,
-};
+// which platforms are configured, for the default account or for one account's overrides (see accounts below)
+const hasFor = c => ({
+  instagram: !!(c.igUserId && (c.igToken || c.fbPageToken)),
+  facebook: !!(c.fbPageId && c.fbPageToken),
+  youtube: !!(c.googleClientId && c.googleClientSecret && c.ytRefreshToken),
+  linkedin: !!(c.linkedinToken && c.linkedinAuthor),
+  gbp: !!(c.googleClientId && c.googleClientSecret && c.gbpRefreshToken && c.gbpAccountId && c.gbpLocationId),
+  pinterest: !!(c.pinterestClientId && c.pinterestClientSecret && c.pinterestRefreshToken && c.pinterestBoardId),
+  threads: !!(c.threadsUserId && c.threadsToken),
+  bluesky: !!(c.blueskyHandle && c.blueskyAppPassword),
+  telegram: !!(c.telegramChannelBotToken && c.telegramChannelId),
+  reddit: c.assistPlatforms.includes('reddit'),
+  quora: c.assistPlatforms.includes('quora'),
+  repo: !!c.mediaRepoSsh,
+});
+cfg.has = hasFor(cfg);
 
-module.exports = cfg;
+/*
+ * Multiple accounts: a post can belong to an account (posts.account). While it is published, the Pro add-on's
+ * accountCreds hook returns that account's tokens (fbPageToken, igUserId, ytRefreshToken, …) and they are
+ * overlaid on this config for that call only (AsyncLocalStorage), so every platform module reads the right
+ * account without any change. Outside such a call the .env account is used, exactly as before.
+ */
+const { AsyncLocalStorage } = require('async_hooks');
+const als = new AsyncLocalStorage();
+const proxy = new Proxy(cfg, {
+  get(t, k) {
+    const o = als.getStore();
+    if (!o) return t[k];
+    if (k === 'has') return o.__has || (o.__has = hasFor(new Proxy(t, { get: (tt, kk) => (kk in o ? o[kk] : tt[kk]) })));
+    return Object.prototype.hasOwnProperty.call(o, k) ? o[k] : t[k];
+  },
+});
+cfg.withAccount = (overrides, fn) => als.run({ ...overrides }, fn);
+cfg.currentAccount = () => { const o = als.getStore(); return o ? o.__account || null : null; };
+
+module.exports = proxy;
+

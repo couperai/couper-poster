@@ -20,6 +20,7 @@ const hooks = {
   jobs: [],            // { name, everyMs, fn }
   mcpTools: [],        // (server, { z, safe, svc }) => void
   bestSlots: null,     // () => { instagram: ['19:00', …], … }
+  accountCreds: null,  // async (account) => config overrides for that account's tokens, or null if not connected
 };
 const state = { edition: 'community', pro: null, features: [] };
 

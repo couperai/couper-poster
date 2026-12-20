@@ -85,6 +85,7 @@ CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT);
 `);
 // migrations for older databases
 try { db.exec("ALTER TABLE rules ADD COLUMN channel TEXT NOT NULL DEFAULT 'both'"); } catch { /* exists */ }
+try { db.exec('ALTER TABLE posts ADD COLUMN account TEXT'); } catch { /* exists */ } // null = the .env account
 
 const now = () => Date.now();
 const J = (s, d = {}) => { try { return s ? JSON.parse(s) : d; } catch { return d; } };
@@ -129,6 +130,7 @@ function upsertPost(input, { source = 'dashboard' } = {}) {
     scheduled_at: input.scheduled_at, video_url: input.video_url || null, cover_url: input.cover_url || null,
     images: JSON.stringify(input.images || []), caption: input.caption || '', topic: input.topic || null, niche: input.niche || null,
     options: JSON.stringify(input.options || {}), duration_sec: input.duration_sec || null,
+    account: input.account ? String(input.account).slice(0, 120) : null,
   };
   return db.transaction(() => {
     let id;
@@ -139,8 +141,8 @@ function upsertPost(input, { source = 'dashboard' } = {}) {
       id = existing.id;
     } else {
       const status = input.forcePending ? 'pending_approval' : input.approved || cfg.autoApprove ? 'approved' : 'pending_approval';
-      id = db.prepare(`INSERT INTO posts(ext_id,source,type,scheduled_at,video_url,cover_url,images,caption,topic,niche,options,duration_sec,status,created_at,approved_at,updated_at)
-        VALUES(@ext_id,@source,@type,@scheduled_at,@video_url,@cover_url,@images,@caption,@topic,@niche,@options,@duration_sec,@status,@t,@approved_at,@t)`).run({ ...row, status, t, approved_at: status === 'approved' ? t : null }).lastInsertRowid;
+      id = db.prepare(`INSERT INTO posts(ext_id,source,type,scheduled_at,video_url,cover_url,images,caption,topic,niche,options,duration_sec,account,status,created_at,approved_at,updated_at)
+        VALUES(@ext_id,@source,@type,@scheduled_at,@video_url,@cover_url,@images,@caption,@topic,@niche,@options,@duration_sec,@account,@status,@t,@approved_at,@t)`).run({ ...row, status, t, approved_at: status === 'approved' ? t : null }).lastInsertRowid;
     }
     // sync targets (only queued ones may be removed)
     const cur = db.prepare('SELECT platform,status FROM targets WHERE post_id=?').all(id);

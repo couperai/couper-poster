@@ -23,6 +23,7 @@ const PostInput = z.object({
   images: z.array(z.string().url()).max(10).optional(),
   caption: z.string().max(2200).default(''),
   topic: z.string().optional(), niche: z.string().optional(),
+  account: z.string().regex(/^[a-z0-9:_+-]{1,120}$/i).optional().describe('Connected account to post from (Pro: ws:<workspace id>). Empty = the main .env account.'),
   options: z.object({
     instagram: z.record(z.string(), z.any()).optional(),
     facebook: z.record(z.string(), z.any()).optional(),
@@ -84,7 +85,7 @@ function updatePost(id, body) {
   const cur = getPost(id);
   if (!cur) throw Object.assign(new Error('not found'), { status: 404 });
   if (!['pending_approval', 'approved'].includes(cur.status)) throw Object.assign(new Error('only unpublished posts can be edited'), { status: 409 });
-  const merged = { ext_id: cur.ext_id, type: cur.type, scheduled_at: cur.scheduled_at, platforms: cur.targets.map(t => t.platform), video_url: cur.video_url || undefined, cover_url: cur.cover_url || undefined, images: cur.images, caption: cur.caption, topic: cur.topic || undefined, niche: cur.niche || undefined, options: cur.options, ...body };
+  const merged = { ext_id: cur.ext_id, type: cur.type, scheduled_at: cur.scheduled_at, platforms: cur.targets.map(t => t.platform), video_url: cur.video_url || undefined, cover_url: cur.cover_url || undefined, images: cur.images, caption: cur.caption, topic: cur.topic || undefined, niche: cur.niche || undefined, options: cur.options, account: cur.account || undefined, ...body };
   const p = PostInput.parse(merged);
   checkMedia(p);
   p.scheduled_at = resolveTime(p.scheduled_at, p.platforms || []);

@@ -30,7 +30,20 @@ function finalisePost(postId) {
 
 function backoffMinutes(attempt) { return cfg.retryMinutes[Math.min(attempt - 1, cfg.retryMinutes.length - 1)] || 30; }
 
+// A post with an account is published with that account's tokens (Pro add-on), never with the .env account.
 async function runTarget(post, t) {
+  if (!post.account) return runTargetIn(post, t);
+  const { hooks } = require('../plugins');
+  let creds = null;
+  try { creds = hooks.accountCreds ? await hooks.accountCreds(post.account) : null; } catch (e) { log.warn('account creds:', log.scrub(e.message)); }
+  if (!creds) {
+    db.prepare('UPDATE targets SET status=?, error=? WHERE id=?').run('skipped', `account ${post.account} is not connected`, t.id);
+    return;
+  }
+  return cfg.withAccount({ ...creds, __account: post.account }, () => runTargetIn(post, t));
+}
+
+async function runTargetIn(post, t) {
   const upd = (fields) => {
     const keys = Object.keys(fields);
     db.prepare(`UPDATE targets SET ${keys.map(k => `${k}=@${k}`).join(',')} WHERE id=@id`).run({ ...fields, id: t.id });
