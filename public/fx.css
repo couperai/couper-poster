@@ -39,7 +39,11 @@ nav button[data-tab='growth']:hover::before{animation:fx-rise .7s ease}
 nav button[data-tab='dms']{--fx-i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6b82' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='2'/%3E%3Cpath d='m22 7-10 6L2 7'/%3E%3C/svg%3E");--fx-a:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b8a84' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='2'/%3E%3Cpath d='m22 7-10 6L2 7'/%3E%3C/svg%3E")}
 nav button[data-tab='frontdesk']{--fx-i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6b82' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='8' width='16' height='12' rx='3'/%3E%3Cpath d='M12 8V4M9 4h6'/%3E%3Ccircle cx='9' cy='14' r='1.2'/%3E%3Ccircle cx='15' cy='14' r='1.2'/%3E%3Cpath d='M2 13v3M22 13v3'/%3E%3C/svg%3E");--fx-a:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b8a84' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='8' width='16' height='12' rx='3'/%3E%3Cpath d='M12 8V4M9 4h6'/%3E%3Ccircle cx='9' cy='14' r='1.2'/%3E%3Ccircle cx='15' cy='14' r='1.2'/%3E%3Cpath d='M2 13v3M22 13v3'/%3E%3C/svg%3E")}
 nav button[data-tab='frontdesk']:hover::before{animation:fx-bob .9s ease-in-out infinite}
-nav button:not([data-tab='overview']):not([data-tab='calendar']):not([data-tab='posts']):not([data-tab='stats']):not([data-tab='inbox']):not([data-tab='pro']):not([data-tab='settings']):not([data-tab='growth']):not([data-tab='dms']):not([data-tab='frontdesk'])::before{display:none}
+nav button[data-tab='workspaces']{--fx-i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6b82' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='8' height='8' rx='2'/%3E%3Crect x='13' y='3' width='8' height='8' rx='2'/%3E%3Crect x='3' y='13' width='8' height='8' rx='2'/%3E%3Cpath d='M17 14v6M14 17h6'/%3E%3C/svg%3E");--fx-a:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b8a84' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='8' height='8' rx='2'/%3E%3Crect x='13' y='3' width='8' height='8' rx='2'/%3E%3Crect x='3' y='13' width='8' height='8' rx='2'/%3E%3Cpath d='M17 14v6M14 17h6'/%3E%3C/svg%3E")}
+nav button[data-tab='workspaces']:hover::before{animation:fx-grow .6s ease}
+nav button[data-tab='clients']{--fx-i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6b82' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20a6.5 6.5 0 0 1 13 0'/%3E%3Ccircle cx='17.5' cy='9' r='2.5'/%3E%3Cpath d='M16 14.5a5 5 0 0 1 5.5 5'/%3E%3C/svg%3E");--fx-a:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b8a84' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20a6.5 6.5 0 0 1 13 0'/%3E%3Ccircle cx='17.5' cy='9' r='2.5'/%3E%3Cpath d='M16 14.5a5 5 0 0 1 5.5 5'/%3E%3C/svg%3E")}
+nav button[data-tab='clients']:hover::before{animation:fx-bob .9s ease-in-out infinite}
+nav button:not([data-tab='overview']):not([data-tab='calendar']):not([data-tab='posts']):not([data-tab='stats']):not([data-tab='inbox']):not([data-tab='pro']):not([data-tab='settings']):not([data-tab='growth']):not([data-tab='dms']):not([data-tab='frontdesk']):not([data-tab='workspaces']):not([data-tab='clients'])::before{display:none}
 /* logo + cards + buttons */
 .logo{position:relative;overflow:hidden;animation:fx-ring 2.6s ease-out infinite}
 .logo::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.65) 50%,transparent 70%);background-size:60px 100%;animation:fx-shine 3.5s ease-in-out infinite}
@@ -263,3 +267,18 @@ body{font-size:15.5px}
 .tab:not(.hidden) .kpi{border-width:2px!important;background:linear-gradient(#fff,#fff) padding-box,conic-gradient(from var(--fx-ang),#e2e7ee 0 52%,#6ee7b7 68%,#10b981 80%,#34d399 88%,#e2e7ee 98%) border-box!important;animation:fx-orbit 4s linear infinite,fx-green-glow 3s ease-in-out infinite!important}
 .fx-badge{border-width:2px!important;background:linear-gradient(rgba(255,255,255,.96),rgba(255,255,255,.96)) padding-box,conic-gradient(from var(--fx-ang),#e2e7ee 0 50%,#6ee7b7 68%,#10b981 80%,#e2e7ee 100%) border-box!important;animation:fx-orbit 4s linear infinite,fx-green-glow 3s ease-in-out infinite!important}
 @media (prefers-reduced-motion:reduce){[data-reveal]{opacity:1;transform:none;filter:none}}
+
+/* drawer menu: scroll up/down only, never sideways, so the last items (Settings) are always reachable */
+.fx-drawer #tabs{overflow-y:auto!important;overflow-x:hidden!important;flex-wrap:nowrap!important;min-height:0}
+.fx-drawer #tabs > *{flex-shrink:0;max-width:100%}
+.fx-sub{margin:-2px 0 6px 44px;padding:8px 10px;border-left:2px solid rgba(11,138,132,.25);font-size:13px;display:flex;flex-direction:column;gap:4px}
+.fx-sub .fx-sub-count{color:#5b6b82;font-weight:600}
+.fx-sub .fx-sub-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.fx-sub .fx-sub-row a{color:inherit;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.fx-sub .fx-sub-row a:hover{color:#0b8a84}
+.fx-sub .fx-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#c3ccd8;margin-right:6px}
+.fx-sub .fx-dot.live{background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.18)}
+.fx-sub .fx-del,.fx-sub .fx-new{all:unset;cursor:pointer;font-size:12px;padding:2px 6px;border-radius:6px}
+.fx-sub .fx-del:hover{background:#fdecea;color:#b91c1c}
+.fx-sub .fx-new{color:#0b8a84;font-weight:700;margin-top:4px}
+.fx-sub .fx-new:hover{background:rgba(11,138,132,.08)}
