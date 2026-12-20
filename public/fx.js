@@ -69,26 +69,35 @@
   // ---- empty states ("Nothing" / "Kuch nahi") get a small radar animation ----
   const EMPTY = new Set(['Nothing', 'Kuch nahi']);
   const markEmpty = () => document.querySelectorAll('.tab:not(.hidden) p.mute:not(.fx-empty)').forEach(p => { if (EMPTY.has(p.textContent.trim())) p.classList.add('fx-empty'); });
-  new MutationObserver(markEmpty).observe($('main'), { subtree: true, childList: true });
+  let emptyQueued = false;
+  new MutationObserver(() => { if (emptyQueued) return; emptyQueued = true; requestAnimationFrame(() => { emptyQueued = false; markEmpty(); }); }).observe($('main'), { subtree: true, childList: true });
   markEmpty();
 
   // ---- numbers count up from 0 when a KPI card appears ----
   const fmt = new Intl.NumberFormat('en-IN');
+  // The animation's own text changes must not restart it (that made numbers jump up and down and hung the page).
   function countUp(el) {
-    if (el.dataset.fxDone === el.textContent) return;
+    if (el.__fxAnim) return;
     const raw = el.textContent.trim();
+    if (el.dataset.fxDone === raw) return;
     const target = Number(raw.replace(/[,\s]/g, ''));
     if (!isFinite(target) || target === 0 || reduce) { el.dataset.fxDone = raw; return; }
+    el.__fxAnim = true;
+    let wrote = '';
     const t0 = performance.now(), dur = Math.min(1200, 400 + Math.log10(Math.abs(target) + 1) * 250);
     const step = t => {
+      if (wrote && el.textContent !== wrote) { el.__fxAnim = false; el.dataset.fxDone = el.textContent.trim(); return; } // the app put a new value: keep it
       const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
-      el.textContent = fmt.format(Math.round(target * e));
-      if (p < 1) requestAnimationFrame(step); else { el.textContent = raw; el.dataset.fxDone = raw; }
+      if (p < 1) { wrote = fmt.format(Math.round(target * e)); el.textContent = wrote; requestAnimationFrame(step); }
+      else { el.textContent = raw; el.dataset.fxDone = raw; el.__fxAnim = false; }
     };
     requestAnimationFrame(step);
   }
-  new MutationObserver(() => document.querySelectorAll('.tab:not(.hidden) .kpi .v').forEach(countUp))
-    .observe($('main'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  let kpiQueued = false;
+  new MutationObserver(() => {
+    if (kpiQueued) return; kpiQueued = true;
+    requestAnimationFrame(() => { kpiQueued = false; document.querySelectorAll('.tab:not(.hidden) .kpi .v').forEach(countUp); });
+  }).observe($('main'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
 
   // ---- soft spotlight that follows the mouse on cards ----
   if (!reduce) document.addEventListener('pointermove', e => {

@@ -17,7 +17,7 @@
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     W = innerWidth; H = innerHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.round(Math.min(160, (W * H) / 9000));
+    const n = Math.round(Math.min(90, (W * H) / 14000));
     stars = Array.from({ length: n }, () => ({
       x: Math.random() * W, y: Math.random() * H,
       z: 0.3 + Math.random() * 0.9,                 // depth: nearer stars are bigger and faster
@@ -36,13 +36,25 @@
     const pts = stars.map(s => [s.x + ox * s.z, s.y + oy * s.z]);
     const cx = mx * W, cy = my * H, LINK = 120;
     ctx.lineWidth = 0.7;
+    // lines grouped into 4 strengths, one stroke per group (a stroke per line was too slow on big screens)
+    const groups = [[], [], [], []], L2 = LINK * LINK;
     for (let i = 0; i < pts.length; i++) {
-      const [x1, y1] = pts[i];
+      const x1 = pts[i][0], y1 = pts[i][1];
       for (let j = i + 1; j < pts.length; j++) {
         const dx = x1 - pts[j][0], dy = y1 - pts[j][1], d2 = dx * dx + dy * dy;
-        if (d2 < LINK * LINK) { ctx.strokeStyle = `rgba(11,110,110,${0.16 * (1 - Math.sqrt(d2) / LINK)})`; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(pts[j][0], pts[j][1]); ctx.stroke(); }
+        if (d2 < L2) groups[Math.min(3, Math.floor(Math.sqrt(d2) / LINK * 4))].push(x1, y1, pts[j][0], pts[j][1]);
       }
-      if (hasMouse) { const dx = x1 - cx, dy = y1 - cy, d = Math.sqrt(dx * dx + dy * dy); if (d < 170) { ctx.strokeStyle = `rgba(16,185,129,${0.35 * (1 - d / 170)})`; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(cx, cy); ctx.stroke(); } }
+    }
+    groups.forEach((g, k) => {
+      if (!g.length) return;
+      ctx.strokeStyle = `rgba(11,110,110,${(0.16 * (1 - (k + 0.5) / 4)).toFixed(3)})`; ctx.beginPath();
+      for (let q = 0; q < g.length; q += 4) { ctx.moveTo(g[q], g[q + 1]); ctx.lineTo(g[q + 2], g[q + 3]); }
+      ctx.stroke();
+    });
+    if (hasMouse) {
+      ctx.strokeStyle = 'rgba(16,185,129,0.22)'; ctx.beginPath();
+      for (const [x1, y1] of pts) { const dx = x1 - cx, dy = y1 - cy; if (dx * dx + dy * dy < 170 * 170) { ctx.moveTo(x1, y1); ctx.lineTo(cx, cy); } }
+      ctx.stroke();
     }
     for (const s of stars) {
       if (!reduce) {
@@ -61,20 +73,23 @@
     }
   }
 
-  const t0 = performance.now(); let last = 0;
+  const t0 = performance.now(); let last = 0, running = false;
   function loop(now) {
-    if (document.hidden) return;
-    if (now - last > 30) { last = now; draw(now - t0); }
+    if (document.hidden) { running = false; return; }
+    running = true;
+    if (now - last > 40) { last = now; draw(now - t0); }
     requestAnimationFrame(loop);
   }
-  addEventListener('resize', resize);
+  const start = () => { if (!running && !reduce && !document.hidden) { running = true; requestAnimationFrame(loop); } };
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(resize, 150); });
   addEventListener('pointermove', e => { hasMouse = true; mx = e.clientX / W; my = e.clientY / H; }, { passive: true });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && !reduce) requestAnimationFrame(loop); });
+  document.addEventListener('visibilitychange', start);
   resize();
-  if (reduce) draw(0); else requestAnimationFrame(loop);
+  if (reduce) draw(0); else start();
 
   // scroll reveal for [data-reveal]
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('fx-shown'); io.unobserve(e.target); } }), { threshold: 0.12 }) : null;
   const watch = () => document.querySelectorAll('[data-reveal]:not(.fx-watch)').forEach(el => { el.classList.add('fx-watch'); if (io && !reduce) io.observe(el); else el.classList.add('fx-shown'); });
-  watch(); new MutationObserver(watch).observe(document.body, { childList: true, subtree: true });
+  let wq = false;
+  watch(); new MutationObserver(() => { if (wq) return; wq = true; requestAnimationFrame(() => { wq = false; watch(); }); }).observe(document.body, { childList: true, subtree: true });
 })();
