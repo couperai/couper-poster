@@ -92,17 +92,28 @@
 
   function growthSvg(rows) {
     if (!rows.length) return `<p class="mute">${t('none')}</p>`;
-    const W = 700, H = 160, cols = { instagram: '#c6ff3d', facebook: '#6db3ff', youtube: '#ff5d5d', linkedin: '#4aa3df', pinterest: '#ff7aa2', threads: '#d0d0d0', bluesky: '#5fb8ff', telegram: '#7fd4ff' };
+    // Legend chips above the chart (name + latest count), so labels never pile up on top of each other
+    const W = 700, H = 170, PAD = 16, cols = { instagram: '#d6249f', facebook: '#1877f2', youtube: '#e62117', linkedin: '#0a66c2', pinterest: '#e60023', threads: '#444', bluesky: '#0085ff', telegram: '#229ed9', gbp: '#34a853' };
     const days = [...new Set(rows.map(r => r.day))].sort();
-    let out = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="followers">`;
-    for (const p of Object.keys(cols)) {
-      const pts = rows.filter(r => r.platform === p && r.followers != null); if (pts.length < 1) continue;
-      const vals = pts.map(r => r.followers), mn = Math.min(...vals), mx = Math.max(...vals) || 1;
-      const xy = pts.map(r => [days.indexOf(r.day) / Math.max(1, days.length - 1) * (W - 70) + 10, H - 20 - ((r.followers - mn) / Math.max(1, mx - mn)) * (H - 40)]);
-      out += `<polyline fill="none" stroke="${cols[p]}" stroke-width="2" points="${xy.map(a => a.join(',')).join(' ')}"/>`;
-      const last = xy[xy.length - 1]; out += `<text x="${last[0] + 4}" y="${last[1] + 4}" fill="${cols[p]}" font-size="11">${p} ${vals[vals.length - 1]}</text>`;
-    }
-    return out + '</svg>';
+    const xAt = (d) => days.length < 2 ? W / 2 : PAD + days.indexOf(d) / (days.length - 1) * (W - 2 * PAD);
+    const plats = Object.keys(cols).filter(p => rows.some(r => r.platform === p && r.followers != null));
+    let legend = '<div class="legend" style="display:flex;flex-wrap:wrap;gap:8px 16px;margin:4px 0 10px">';
+    let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="followers"><line x1="${PAD}" y1="${H - PAD}" x2="${W - PAD}" y2="${H - PAD}" stroke="currentColor" stroke-opacity=".15"/>`;
+    plats.forEach((p, k) => {
+      const pts = rows.filter(r => r.platform === p && r.followers != null).sort((a, b) => a.day < b.day ? -1 : 1);
+      const vals = pts.map(r => +r.followers), mn = Math.min(...vals), mx = Math.max(...vals);
+      const first = vals[0], last = vals[vals.length - 1], diff = last - first;
+      // each platform on its own scale (follower counts differ a lot); a flat line sits on its own row so lines don't overlap
+      const flatY = PAD + (k + 1) * (H - 2 * PAD) / (plats.length + 1);
+      const y = (v) => mx === mn ? flatY : H - PAD - ((v - mn) / (mx - mn)) * (H - 2 * PAD);
+      const xy = pts.map(r => [xAt(r.day), y(+r.followers)]);
+      svg += xy.length > 1 ? `<polyline fill="none" stroke="${cols[p]}" stroke-width="2.5" stroke-linejoin="round" points="${xy.map(a => a.map(n => n.toFixed(1)).join(',')).join(' ')}"/>` : '';
+      const e = xy[xy.length - 1]; svg += `<circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="4" fill="${cols[p]}"/>`;
+      const ch = diff === 0 || pts.length < 2 ? '' : ` <span style="color:${diff > 0 ? '#15803d' : '#991b1b'};font-weight:600">${diff > 0 ? '+' : ''}${fmtN(diff)}</span>`;
+      legend += `<span style="display:inline-flex;align-items:center;gap:6px;font-size:14px"><i style="width:10px;height:10px;border-radius:50%;background:${cols[p]};display:inline-block"></i>${esc(p)} <b>${fmtN(last)}</b>${ch}</span>`;
+    });
+    svg += days.length > 1 ? `<text x="${PAD}" y="${H - 2}" font-size="11" fill="currentColor" opacity=".55">${esc(days[0])}</text><text x="${W - PAD}" y="${H - 2}" font-size="11" fill="currentColor" opacity=".55" text-anchor="end">${esc(days[days.length - 1])}</text>` : '';
+    return legend + '</div>' + svg + '</svg>' + (days.length < 2 ? `<p class="mute" style="margin:6px 0 0">${t('none') === 'Kuch nahi' ? 'Graph kal se banega – roz ka data jud raha hai.' : 'The line appears from tomorrow – daily data is being collected.'}</p>` : '');
   }
 
   // ---------- posts ----------
