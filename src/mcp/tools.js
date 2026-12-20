@@ -21,7 +21,7 @@ function buildServer() {
   s.registerTool('get_post', { description: 'Get one post with per-platform status, ids and links.', inputSchema: { id: z.number().int() } }, safe(a => svc.getPost(a.id)));
 
   s.registerTool('schedule_post', {
-    description: 'Schedule a post to Instagram/Facebook/YouTube. Media must be public URLs. New posts wait for human approval in the dashboard unless the server has AUTO_APPROVE=true. scheduled_at: ISO time with offset, unix ms, or "auto" (best time slot).',
+    description: 'Schedule a post to Instagram/Facebook/YouTube (optionally from one workspace: account). Media must be public URLs. New posts wait for human approval in the dashboard unless the server has AUTO_APPROVE=true. scheduled_at: ISO time with offset, unix ms, or "auto" (best time slot).',
     inputSchema: {
       type: z.enum(['reel', 'short', 'long', 'post', 'carousel', 'story']).default('reel'),
       scheduled_at: z.union([z.string(), z.number()]),
@@ -31,9 +31,10 @@ function buildServer() {
       youtube_title: z.string().optional(), youtube_description: z.string().optional(), youtube_tags: z.array(z.string()).optional(),
       youtube_privacy: z.enum(['private', 'unlisted', 'public']).optional(), youtube_playlist_id: z.string().optional(),
       instagram_caption: z.string().optional(), facebook_caption: z.string().optional(),
+      account: z.string().optional().describe('Workspace to post from (Pro: list_workspaces gives keys like "ws:3"). Leave out for the main accounts.'),
     },
   }, safe(a => svc.createPost({
-    ext_id: a.ext_id, type: a.type, scheduled_at: a.scheduled_at, platforms: a.platforms, video_url: a.video_url, cover_url: a.cover_url, images: a.images,
+    account: a.account, ext_id: a.ext_id, type: a.type, scheduled_at: a.scheduled_at, platforms: a.platforms, video_url: a.video_url, cover_url: a.cover_url, images: a.images,
     caption: a.caption || '', topic: a.topic, niche: a.niche,
     options: {
       instagram: a.instagram_caption ? { caption: a.instagram_caption } : {},
