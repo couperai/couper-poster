@@ -323,14 +323,21 @@
   async function settings() {
     const el = $('#tab-settings');
     const [h, keys, ev] = await Promise.all([A('GET', '/health'), A('GET', '/api-keys'), A('GET', '/events?limit=150')]);
-    el.innerHTML = `<div class="card"><h3>${t('platforms')}</h3><div class="row wrap">${Object.keys(PLAT).map(p => `<span class="st ${h.platforms[p] ? 'posted' : 'skipped'}">${PLAT[p][1]} ${h.platforms[p] ? '✓' : '✗'}</span>`).join(' ')}</div><p class="mute">${t('manual_note')}</p></div>
-      <div class="card"><h3>${t('health')}</h3><pre>${esc(JSON.stringify(h, null, 2))}</pre>
-      <div class="row"><button class="btn" id="sSync">${t('sync_now')}</button><button class="btn" id="sRep">${t('report_now')}</button></div></div>
+    // tidy: connected platforms first, the rest folded away; raw health JSON and the long event log folded too
+    const on = Object.keys(PLAT).filter(p => h.platforms[p]), off = Object.keys(PLAT).filter(p => !h.platforms[p]);
+    const evRow = e => `<tr><td class="mute">${fmtT(e.at)}</td><td><span class="st ${e.level === 'error' ? 'failed' : e.level === 'warn' ? 'pending_approval' : ''}">${esc(e.kind)}</span></td><td>${esc(e.message)}</td></tr>`;
+    const errs = ev.filter(e => e.level === 'error').length;
+    el.innerHTML = `<div class="card"><h3>${t('platforms')}</h3><div class="row wrap">${on.map(p => `<span class="st posted">${PLAT[p][1]} ✓</span>`).join(' ') || '<span class="mute">–</span>'}</div>
+      ${off.length ? `<details style="margin-top:8px"><summary class="mute">+ ${off.length} more platforms (not set up yet)</summary><div class="row wrap" style="margin-top:6px">${off.map(p => `<span class="st skipped">${PLAT[p][1]}</span>`).join(' ')}</div><p class="mute">${t('manual_note')}</p></details>` : ''}</div>
+      <div class="card"><h3>${t('health')}</h3><div class="row wrap"><span class="st ${h.ok === false ? 'failed' : 'posted'}">${h.ok === false ? '✗' : '✓'} ${esc(h.edition || '')} ${esc(h.version || '')}</span>${h.posting_enabled !== undefined ? `<span class="st ${h.posting_enabled ? 'posted' : 'pending_approval'}">posting ${h.posting_enabled ? 'ON' : 'OFF (dry-run)'}</span>` : ''}${errs ? `<span class="st failed">${errs} errors in log</span>` : ''}</div>
+      <div class="row"><button class="btn" id="sSync">${t('sync_now')}</button><button class="btn" id="sRep">${t('report_now')}</button></div>
+      <details><summary class="mute">Technical details</summary><pre>${esc(JSON.stringify(h, null, 2))}</pre></details></div>
       <div class="card"><h3>${t('api_keys')}</h3>
       <table>${keys.map(k => `<tr><td>${esc(k.name)}</td><td>${esc(k.prefix)}…</td><td>${fmtT(k.created_at)}</td><td>${k.last_used_at ? fmtT(k.last_used_at) : '–'}</td><td>${k.revoked ? 'revoked' : `<button class="btn sm danger" data-revoke="${k.id}">${t('delete')}</button>`}</td></tr>`).join('')}</table>
       <div class="row"><input id="keyName" placeholder="claude-agent"><button class="btn primary" id="mkKey">${t('create_key')}</button></div><pre id="newKey" class="hidden"></pre>
       <p class="mute">MCP: POST ${esc(location.origin)}/mcp · Header: Authorization: Bearer cp_…</p></div>
-      <div class="card"><h3>${t('events')}</h3><div class="scroll"><table>${ev.map(e => `<tr><td class="mute">${fmtT(e.at)}</td><td><span class="st ${e.level === 'error' ? 'failed' : e.level === 'warn' ? 'pending_approval' : ''}">${esc(e.kind)}</span></td><td>${esc(e.message)}</td></tr>`).join('')}</table></div></div>`;
+      <div class="card"><h3>${t('events')}</h3><table>${ev.slice(0, 10).map(evRow).join('')}</table>
+      ${ev.length > 10 ? `<details><summary class="mute">+ ${ev.length - 10} older</summary><div class="scroll"><table>${ev.slice(10).map(evRow).join('')}</table></div></details>` : ''}</div>`;
     $('#sSync').onclick = async () => toast(JSON.stringify(await A('POST', '/jobs/sync')));
     $('#sRep').onclick = async () => { await A('POST', '/jobs/report'); toast(t('done')); };
     $('#mkKey').onclick = async () => { const r = await A('POST', '/api-keys', { name: $('#keyName').value || 'agent' }); const p = $('#newKey'); p.textContent = r.key + '\n' + r.note; p.classList.remove('hidden'); };
