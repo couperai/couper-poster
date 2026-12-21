@@ -22,7 +22,8 @@ const hooks = {
   bestSlots: null,     // () => { instagram: ['19:00', …], … }
   accountCreds: null,
   accountInfo: null,
-  scopedMcpTools: [],  // (server, { z, safe, svc, account, autoPublish }) => register more tools for a workspace key   // (account) => { name, connections } for a workspace key's my_workspace tool  // async (account) => config overrides for that account's tokens, or null if not connected
+  scopedMcpTools: [],
+  connectedAccounts: null, // (platform) => ['ws:3', …] workspaces with that platform connected (for per-account feeds)  // (server, { z, safe, svc, account, autoPublish }) => register more tools for a workspace key   // (account) => { name, connections } for a workspace key's my_workspace tool  // async (account) => config overrides for that account's tokens, or null if not connected
 };
 const state = { edition: 'community', pro: null, features: [] };
 

@@ -50,13 +50,21 @@ async function sync({ days = 14 } = {}) {
     } catch (e) { log.warn(`comments ${acc || 'main'}:`, e.message); }
   }
   const mine = (await ownNames()).map(s => s.toLowerCase());
-  // account-level feeds: Google Business Profile reviews
-  for (const p of Object.keys(platforms)) {
-    if (!cfg.has[p] || !platforms[p].accountComments) continue;
-    let list;
-    try { list = await platforms[p].accountComments(); }
-    catch (e) { log.warn(`reviews ${p}:`, e.message); continue; }
-    for (const c of list) fresh += await handle(p, c, { id: null, remote_id: c.media_remote_id || 'account', platform: p }, { mine, rules }) ? 1 : 0;
+  // account-level feeds: Google Business Profile reviews – the main account and every workspace with its own Business Profile
+  const extra = plugins.hooks.connectedAccounts ? plugins.hooks.connectedAccounts('gbp') : [];
+  for (const acc of [null, ...extra]) {
+    try {
+      await runAs(acc, async () => {
+        const mineA = acc ? (await ownNames(acc)).map(s => s.toLowerCase()) : mine;
+        for (const p of Object.keys(platforms)) {
+          if (!cfg.has[p] || !platforms[p].accountComments) continue;
+          let list;
+          try { list = await platforms[p].accountComments(); }
+          catch (e) { log.warn(`reviews ${p}:`, e.message); continue; }
+          for (const c of list) fresh += await handle(p, c, { id: null, remote_id: c.media_remote_id || 'account', platform: p }, { mine: mineA, rules, account: acc }) ? 1 : 0;
+        }
+      });
+    } catch (e) { log.warn(`reviews ${acc || 'main'}:`, e.message); }
   }
   replied = stats.replied; stats.replied = 0;
   if (fresh) event('info', 'inbox', `${fresh} new comments/reviews, ${replied} auto-replied`);

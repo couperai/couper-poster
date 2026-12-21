@@ -68,7 +68,7 @@ function scopedServer(s, account, autoPublish) {
   const ownVideo = id => { const p = own(id); const t = p.targets.find(x => x.platform === 'youtube' && x.remote_id); if (!t) throw new Error('this post has no published YouTube video yet'); return t.remote_id; };
   const info = () => { const f = require('../plugins').hooks.accountInfo; return f ? f(account) : { account }; };
   const ytOpts = a => Object.fromEntries(Object.entries({ title: a.youtube_title, description: a.youtube_description, tags: a.youtube_tags, privacy: a.youtube_privacy, playlist_id: a.youtube_playlist_id, set_thumbnail: a.youtube_thumbnail_url ? true : undefined }).filter(([, v]) => v !== undefined));
-  const plat = z.array(z.enum(['instagram', 'facebook', 'youtube']));
+  const plat = z.array(z.enum(['instagram', 'facebook', 'youtube', 'gbp'])).describe('gbp = Google Business Profile post');
   const ytFields = {
     youtube_title: z.string().max(100).optional(), youtube_description: z.string().max(5000).optional(), youtube_tags: z.array(z.string()).optional(),
     youtube_privacy: z.enum(['private', 'unlisted', 'public']).optional(), youtube_playlist_id: z.string().optional().describe('From youtube_playlists'),
