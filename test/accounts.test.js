@@ -24,3 +24,11 @@ require(R+'net').assertPublicUrl=async()=>{}; const pub=require(R+'worker/publis
   assert.strictEqual(call('GET', '/stats/overview'), 403); assert.strictEqual(call('GET', '/frontdesk/workspaces'), 403); assert.strictEqual(call('POST', '/api-keys'), 403);
   console.log('✓ workspace API key limited to its posts');
 })();
+(async () => {
+  await new Promise(r => setTimeout(r, 500));
+  const svc = require(R + 'service'); const assert = require('assert');
+  const base = { type: 'post', scheduled_at: Date.now() + 3600e3, images: ['https://example.com/x.jpg'], caption: 'k', platforms: ['facebook'], account: 'ws:7' };
+  assert.strictEqual(svc.createPost(base, 'mcp').status, 'pending_approval');
+  assert.strictEqual(svc.createPost(base, 'mcp', { autoPublish: true }).status, 'approved');
+  console.log('✓ auto-publish workspace key skips approval, others wait');
+})();

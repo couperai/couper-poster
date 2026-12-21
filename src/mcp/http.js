@@ -10,11 +10,11 @@ function mount(app) {
     const h = req.headers.authorization || '';
     const k = checkApiKey(req.params.key || (h.startsWith('Bearer ') ? h.slice(7).trim() : ''));
     if (!k) return res.status(401).json({ jsonrpc: '2.0', error: { code: -32001, message: 'unauthorized' }, id: null });
-    req.mcpAccount = k.account || null;
+    req.mcpAccount = k.account || null; req.mcpAutoPublish = !!(k.account && k.auto_publish);
     next();
   };
   const handle = async (req, res) => {
-    const server = buildServer({ account: req.mcpAccount });
+    const server = buildServer({ account: req.mcpAccount, autoPublish: req.mcpAutoPublish });
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     res.on('close', () => { transport.close(); server.close(); });
     try {

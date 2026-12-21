@@ -49,9 +49,10 @@ function logout(req, res) { res.setHeader('Set-Cookie', `${COOKIE}=; HttpOnly; S
 
 const hashKey = k => crypto.createHash('sha256').update(k).digest('hex');
 // account: a workspace key ("ws:3") – such a key can only see and post for that workspace
-function createApiKey(name, account = null) {
+// autoPublish (workspace keys only): its posts go straight to the queue as approved instead of waiting in the dashboard
+function createApiKey(name, account = null, autoPublish = false) {
   const key = 'cp_' + crypto.randomBytes(24).toString('base64url');
-  db.prepare('INSERT INTO api_keys(name,key_hash,prefix,created_at,account) VALUES(?,?,?,?,?)').run(name, hashKey(key), key.slice(0, 7), now(), account || null);
+  db.prepare('INSERT INTO api_keys(name,key_hash,prefix,created_at,account,auto_publish) VALUES(?,?,?,?,?,?)').run(name, hashKey(key), key.slice(0, 7), now(), account || null, account && autoPublish ? 1 : 0);
   return key; // shown once
 }
 function checkApiKey(key) {
@@ -69,7 +70,7 @@ function requireAuth(req, res, next) {
   const key = h.startsWith('Bearer ') ? h.slice(7).trim() : null;
   const k = checkApiKey(key);
   if (k) {
-    req.user = { name: 'api:' + k.name, via: 'api_key', account: k.account || null };
+    req.user = { name: 'api:' + k.name, via: 'api_key', account: k.account || null, autoPublish: !!(k.account && k.auto_publish) };
     if (k.account && !scopedAllowed(req)) return res.status(403).json({ error: 'this key belongs to one workspace and can only manage its posts' });
     return next();
   }

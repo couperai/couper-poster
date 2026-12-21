@@ -64,9 +64,10 @@ function humanOnly(actor, what) {
   throw Object.assign(new Error(`${what} needs human approval in the dashboard (set AGENT_CAN_PUBLISH=true to allow agents)`), { status: 403 });
 }
 
-function createPost(body, source = 'api') {
+function createPost(body, source = 'api', { autoPublish = false } = {}) {
   const p = PostInput.parse(body);
-  if (source !== 'dashboard' && !cfg.agentCanPublish) { p.approved = false; p.forcePending = true; }
+  if (autoPublish) { p.approved = true; p.forcePending = false; } // a workspace key the owner set to publish without approval
+  else if (source !== 'dashboard' && !cfg.agentCanPublish) { p.approved = false; p.forcePending = true; }
   checkMedia(p);
   if (['reel', 'short', 'long'].includes(p.type) && !p.video_url) throw Object.assign(new Error('video_url required for video posts'), { status: 400 });
   if (['post', 'carousel'].includes(p.type) && !(p.images && p.images.length) && !p.cover_url) throw Object.assign(new Error('images required'), { status: 400 });

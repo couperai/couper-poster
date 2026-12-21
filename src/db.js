@@ -87,6 +87,7 @@ CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT);
 try { db.exec("ALTER TABLE rules ADD COLUMN channel TEXT NOT NULL DEFAULT 'both'"); } catch { /* exists */ }
 try { db.exec('ALTER TABLE posts ADD COLUMN account TEXT'); } catch { /* exists */ } // null = the .env account
 try { db.exec('ALTER TABLE api_keys ADD COLUMN account TEXT'); } catch { /* exists */ } // set = key works only for that account (workspace)
+try { db.exec('ALTER TABLE api_keys ADD COLUMN auto_publish INTEGER NOT NULL DEFAULT 0'); } catch { /* exists */ } // 1 = this workspace key's posts skip dashboard approval
 
 const now = () => Date.now();
 const J = (s, d = {}) => { try { return s ? JSON.parse(s) : d; } catch { return d; } };
