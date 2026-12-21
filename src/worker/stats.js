@@ -10,14 +10,16 @@ const { platforms } = require('../platforms');
 
 async function collect({ days = 30 } = {}) {
   const since = now() - days * 86400000;
-  const targets = db.prepare(`SELECT t.*, p.type, p.ext_id, p.duration_sec FROM targets t JOIN posts p ON p.id=t.post_id
+  const targets = db.prepare(`SELECT t.*, p.type, p.ext_id, p.duration_sec, p.account FROM targets t JOIN posts p ON p.id=t.post_id
     WHERE t.status='posted' AND t.remote_id IS NOT NULL AND t.posted_at>=?`).all(since);
   let ok = 0, fail = 0;
+  const { runAs } = require('../accountctx');
   for (const t of targets) {
-    if (!cfg.has[t.platform] || !platforms[t.platform]) continue;
     if (t.type === 'story' && now() - t.posted_at > 24 * 3600000) continue; // story insights vanish after 24h
     try {
-      const m = await platforms[t.platform].mediaInsights(t.remote_id, t.type, t.posted_at);
+      // a workspace's posts are read with that workspace's tokens
+      const m = await runAs(t.account, () => (cfg.has[t.platform] && platforms[t.platform] ? platforms[t.platform].mediaInsights(t.remote_id, t.type, t.posted_at) : null));
+      if (!m) continue;
       if (m.duration_sec && !t.duration_sec) db.prepare('UPDATE posts SET duration_sec=? WHERE id=?').run(m.duration_sec, t.post_id);
       db.prepare('INSERT INTO stats(target_id,collected_at,metrics) VALUES(?,?,?)').run(t.id, now(), JSON.stringify(m));
       ok++;

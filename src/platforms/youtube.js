@@ -209,4 +209,35 @@ async function comments(videoId) {
 
 const reply = (parentId, text) => api('POST', 'https://www.googleapis.com/youtube/v3/comments', { query: { part: 'snippet' }, json: { snippet: { parentId, textOriginal: text } } }).then(r => r.body);
 
-module.exports = { publish, mediaInsights, account, comments, reply, uploadsToday, accessToken, sleep, api, isoDur };
+// ---- editing a published video (title, description, tags, privacy, thumbnail, playlist) ----
+async function updateVideo(videoId, { title, description, tags, privacy } = {}) {
+  const { body } = await api('GET', 'https://www.googleapis.com/youtube/v3/videos', { query: { part: 'snippet,status', id: videoId } });
+  const v = (body.items || [])[0]; if (!v) throw new ApiError('video not found on this channel');
+  const sn = { title: v.snippet.title, description: v.snippet.description, tags: v.snippet.tags, categoryId: v.snippet.categoryId, defaultLanguage: v.snippet.defaultLanguage };
+  if (title !== undefined) sn.title = String(title).slice(0, 100);
+  if (description !== undefined) sn.description = String(description).slice(0, 5000);
+  if (tags !== undefined) sn.tags = tags;
+  const json = { id: videoId, snippet: sn }; let part = 'snippet';
+  if (privacy) { json.status = { privacyStatus: privacy, selfDeclaredMadeForKids: !!(v.status && v.status.selfDeclaredMadeForKids) }; part += ',status'; }
+  const r = await api('PUT', 'https://www.googleapis.com/youtube/v3/videos', { query: { part }, json });
+  return { id: videoId, title: r.body.snippet && r.body.snippet.title, privacy: r.body.status && r.body.status.privacyStatus };
+}
+async function setThumbnail(videoId, imageUrl) {
+  const img = await safeFetch(imageUrl); const buf = Buffer.from(await img.arrayBuffer());
+  await api('POST', 'https://www.googleapis.com/upload/youtube/v3/thumbnails/set', { query: { videoId }, body: buf, headers: { 'Content-Type': img.headers.get('content-type') || 'image/jpeg' } });
+  return { id: videoId, thumbnail: 'set' };
+}
+async function playlists() {
+  const { body } = await api('GET', 'https://www.googleapis.com/youtube/v3/playlists', { query: { part: 'snippet,contentDetails,status', mine: 'true', maxResults: 50 } });
+  return (body.items || []).map(p => ({ id: p.id, title: p.snippet.title, videos: p.contentDetails.itemCount, privacy: p.status && p.status.privacyStatus }));
+}
+async function createPlaylist(title, privacy = 'public', description = '') {
+  const { body } = await api('POST', 'https://www.googleapis.com/youtube/v3/playlists', { query: { part: 'snippet,status' }, json: { snippet: { title: String(title).slice(0, 150), description }, status: { privacyStatus: privacy } } });
+  return { id: body.id, title: body.snippet && body.snippet.title };
+}
+async function addToPlaylist(videoId, playlistId) {
+  await api('POST', 'https://www.googleapis.com/youtube/v3/playlistItems', { query: { part: 'snippet' }, json: { snippet: { playlistId, resourceId: { kind: 'youtube#video', videoId } } } });
+  return { id: videoId, playlist: playlistId };
+}
+
+module.exports = { updateVideo, setThumbnail, playlists, createPlaylist, addToPlaylist, publish, mediaInsights, account, comments, reply, uploadsToday, accessToken, sleep, api, isoDur };
