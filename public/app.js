@@ -275,9 +275,13 @@
     const el = $('#tab-inbox');
     const onlyUn = localStorage.getItem('cp_unrep') === '1';
     const pro = health.edition === 'pro';
-    const [cs, rules] = await Promise.all([A('GET', '/comments?limit=200' + (onlyUn ? '&unreplied=1' : '')), A('GET', '/rules')]);
+    const accSel = localStorage.getItem('cp_inbox_acc') || '';
+    const wsList = (window.CP && window.CP.wsList) ? await window.CP.wsList().catch(() => []) : [];
+    const accName = a => !a ? 'Main account' : ((wsList.find(w => w.account_key === a) || {}).name || a);
+    const [cs, rules] = await Promise.all([A('GET', '/comments?limit=200' + (onlyUn ? '&unreplied=1' : '') + (accSel ? '&account=' + encodeURIComponent(accSel) : '')), A('GET', '/rules')]);
     el.innerHTML = `<div class="card"><h3>💬 Comments</h3><label class="inline"><input type="checkbox" id="unrep" ${onlyUn ? 'checked' : ''}> ${t('unreplied')}</label>
-      <div class="scroll"><table>${cs.map(c => `<tr><td><span class="st">${esc(c.platform)}</span><br><span class="mute">${fmtT(c.created_at)}</span></td><td><b>${esc(c.author)}</b>: ${esc(c.text)}${c.hidden ? ' <span class="st failed">hidden</span>' : ''}<br><span class="mute">${esc(c.ext_id || '')} ${c.permalink ? `<a href="${safeHref(c.permalink)}" target="_blank" rel="noopener">↗</a>` : ''}</span>${c.reply_text ? `<div class="hint">↳ ${esc(c.reply_text)}</div>` : ''}</td>
+      ${wsList.length ? `<label class="inline">Workspace <select id="inAcc"><option value="">All</option>${wsList.map(w => `<option value="${esc(w.account_key)}"${w.account_key === accSel ? ' selected' : ''}>${esc(w.name)}</option>`).join('')}</select></label>` : ''}
+      <div class="scroll"><table>${cs.map(c => `<tr><td><span class="st">${esc(c.platform)}</span>${wsList.length ? `<br><span class="st skipped">${esc(accName(c.account))}</span>` : ''}<br><span class="mute">${fmtT(c.created_at)}</span></td><td><b>${esc(c.author)}</b>: ${esc(c.text)}${c.hidden ? ' <span class="st failed">hidden</span>' : ''}<br><span class="mute">${esc(c.ext_id || '')} ${c.permalink ? `<a href="${safeHref(c.permalink)}" target="_blank" rel="noopener">↗</a>` : ''}</span>${c.reply_text ? `<div class="hint">↳ ${esc(c.reply_text)}</div>` : ''}</td>
       <td>${c.replied ? '✓' : `<div class="row"><input data-rt="${c.id}" placeholder="${t('reply')}…"><button class="btn sm" data-rep="${c.id}">${t('reply')}</button></div>`}</td></tr>`).join('') || `<tr><td class="mute">${t('none')}</td></tr>`}</table></div></div>
       <div class="card"><h3>🤖 ${t('rules')}</h3>
       <table><tr><th>${t('keyword')}</th><th>Match</th>${pro ? `<th>${t('where')}</th>` : ''}<th>${t('reply_text')}</th>${pro ? `<th>${t('dm_text')}</th>` : ''}<th>Hits</th><th></th></tr>${rules.map(r => `<tr><td>${esc(r.keyword)}</td><td>${esc(r.match)}</td>${pro ? `<td>${esc(r.channel || 'both')}</td>` : ''}<td>${esc(r.reply_text)}</td>${pro ? `<td>${esc(r.dm_text || '')}</td>` : ''}<td>${esc(r.hits)}</td><td><button class="btn sm danger" data-delrule="${r.id}">${t('delete')}</button></td></tr>`).join('')}</table>
@@ -288,6 +292,7 @@
       <p class="mute">AUTO_REPLY_ENABLED=${esc(health.auto_reply)} · POSTING_ENABLED=${esc(health.posting_enabled)}</p></div>
       ${pro ? '' : proTeaser()}`;
     $('#unrep').onchange = e => { localStorage.setItem('cp_unrep', e.target.checked ? '1' : '0'); inbox(); };
+    if ($('#inAcc')) $('#inAcc').onchange = e => { localStorage.setItem('cp_inbox_acc', e.target.value); inbox(); };
     el.onclick = async e => {
       const b = e.target.closest('button'); if (!b) return;
       try {

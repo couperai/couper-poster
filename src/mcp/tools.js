@@ -111,6 +111,18 @@ function scopedServer(s, account, autoPublish) {
   s.registerTool('youtube_add_to_playlist', { description: 'Add a published YouTube video of this workspace (by post id) to a playlist.', inputSchema: { id: z.number().int(), playlist_id: z.string() } },
     safe(a => { const v = ownVideo(a.id); return runAs(account, () => yt().addToPlaylist(v, a.playlist_id)); }));
 
+  // comments that came in on this workspace's posts
+  s.registerTool('list_comments', { description: "Comments on this workspace's posts (Instagram, Facebook, YouTube).", inputSchema: { platform: z.enum(['instagram', 'facebook', 'youtube']).optional(), unreplied: z.boolean().optional(), limit: z.number().int().max(500).optional() } },
+    safe(a => svc.comments({ account, platform: a.platform, unreplied: a.unreplied, limit: a.limit || 100 })));
+  s.registerTool('reply_comment', { description: (autoPublish ? '' : 'Needs a workspace key set to publish without approval. ') + 'Reply publicly to a comment of this workspace (by inbox id), from this workspace\'s account.', inputSchema: { id: z.number().int(), text: z.string().min(1).max(1000) } },
+    safe(a => {
+      const c = require('../db').db.prepare('SELECT account FROM comments WHERE id=?').get(a.id);
+      if (!c || c.account !== account) throw new Error('comment not found in this workspace');
+      return svc.replyComment(a.id, a.text, autoPublish ? 'session' : 'mcp');
+    }));
+  // Pro add-on: DMs, knowledge base, AI reply drafts for this workspace
+  for (const fn of require('../plugins').hooks.scopedMcpTools || []) { try { fn(s, { z, safe, svc, account, autoPublish }); } catch (e) { console.error('pro scoped tools:', e.message); } }
+
   // stats
   s.registerTool('post_stats', { description: 'Latest metrics of one post of this workspace (views, reach, watch time, likes, comments, shares, saves).', inputSchema: { id: z.number().int() } }, safe(a => { own(a.id); return svc.postStats(a.id); }));
   s.registerTool('workspace_stats', { description: "This workspace's followers per platform (live) and totals of its posts over the last N days.", inputSchema: { days: z.number().int().min(1).max(365).default(30) } }, safe(async a => {

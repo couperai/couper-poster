@@ -21,7 +21,8 @@ const hooks = {
   mcpTools: [],        // (server, { z, safe, svc }) => void
   bestSlots: null,     // () => { instagram: ['19:00', …], … }
   accountCreds: null,
-  accountInfo: null,   // (account) => { name, connections } for a workspace key's my_workspace tool  // async (account) => config overrides for that account's tokens, or null if not connected
+  accountInfo: null,
+  scopedMcpTools: [],  // (server, { z, safe, svc, account, autoPublish }) => register more tools for a workspace key   // (account) => { name, connections } for a workspace key's my_workspace tool  // async (account) => config overrides for that account's tokens, or null if not connected
 };
 const state = { edition: 'community', pro: null, features: [] };
 

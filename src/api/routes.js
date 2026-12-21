@@ -48,7 +48,7 @@ r.get('/stats/daily.json', wrap(() => svc.dailyJson()));
 r.get('/stats/export.csv', (req, res) => { res.setHeader('Content-Type', 'text/csv; charset=utf-8'); res.setHeader('Content-Disposition', 'attachment; filename="couper-poster-stats.csv"'); res.send('﻿' + svc.csv()); });
 
 // Inbox + rules
-r.get('/comments', wrap(req => svc.comments({ platform: req.query.platform, unreplied: req.query.unreplied === '1', limit: Number(req.query.limit) || 100 })));
+r.get('/comments', wrap(req => svc.comments({ account: req.query.account ? String(req.query.account) : undefined, platform: req.query.platform, unreplied: req.query.unreplied === '1', limit: Number(req.query.limit) || 100 })));
 r.post('/comments/:id/reply', wrap(req => svc.replyComment(Number(req.params.id), String(req.body.text || '').slice(0, 1000), req.user.via)));
 r.get('/rules', wrap(() => svc.listRules()));
 r.post('/rules', wrap(req => svc.saveRule(req.body)));

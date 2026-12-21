@@ -13,31 +13,43 @@ function matches(rule, text) {
   return t.toLowerCase().includes(rule.keyword.toLowerCase());
 }
 
-async function ownNames() {
-  const cache = kvGet('own_names', null);
+async function ownNames(account = null) {
+  const key = 'own_names' + (account ? ':' + account : '');
+  const cache = kvGet(key, null);
   if (cache && cache.at > now() - 86400000) return cache.names;
   const names = [];
   for (const p of Object.keys(platforms)) {
     if (!cfg.has[p] || platforms[p].assist) continue;
     try { const a = await platforms[p].account(); if (a.username) names.push(a.username); if (a.name) names.push(a.name); } catch { /* ignore */ }
   }
-  kvSet('own_names', { at: now(), names });
+  kvSet(key, { at: now(), names });
   return names;
 }
 
 async function sync({ days = 14 } = {}) {
-  const targets = db.prepare(`SELECT t.id, t.platform, t.remote_id FROM targets t JOIN posts p ON p.id=t.post_id
+  const { runAs } = require('../accountctx');
+  const targets = db.prepare(`SELECT t.id, t.platform, t.remote_id, p.account FROM targets t JOIN posts p ON p.id=t.post_id
     WHERE t.status='posted' AND t.remote_id IS NOT NULL AND t.posted_at>=? AND p.type!='story'`).all(now() - days * 86400000);
-  const mine = (await ownNames()).map(s => s.toLowerCase());
   const rules = db.prepare("SELECT * FROM rules WHERE active=1 AND channel IN ('comment','both')").all();
   let fresh = 0, replied = 0;
-  for (const t of targets) {
-    if (!cfg.has[t.platform] || !platforms[t.platform] || !platforms[t.platform].comments) continue;
-    let list;
-    try { list = await platforms[t.platform].comments(t.remote_id); }
-    catch (e) { log.warn(`comments ${t.platform} ${t.remote_id}:`, e.message); continue; }
-    for (const c of list) fresh += await handle(t.platform, c, t, { mine, rules }) ? 1 : 0;
+  // each workspace's posts are read (and answered) with that workspace's tokens
+  const byAccount = new Map();
+  for (const t of targets) { const k = t.account || ''; if (!byAccount.has(k)) byAccount.set(k, []); byAccount.get(k).push(t); }
+  for (const [acc, list0] of byAccount) {
+    try {
+      await runAs(acc || null, async () => {
+        const mine = (await ownNames(acc || null)).map(s => s.toLowerCase());
+        for (const t of list0) {
+          if (!cfg.has[t.platform] || !platforms[t.platform] || !platforms[t.platform].comments) continue;
+          let list;
+          try { list = await platforms[t.platform].comments(t.remote_id); }
+          catch (e) { log.warn(`comments ${t.platform} ${t.remote_id}:`, e.message); continue; }
+          for (const c of list) fresh += await handle(t.platform, c, t, { mine, rules, account: acc || null }) ? 1 : 0;
+        }
+      });
+    } catch (e) { log.warn(`comments ${acc || 'main'}:`, e.message); }
   }
+  const mine = (await ownNames()).map(s => s.toLowerCase());
   // account-level feeds: Google Business Profile reviews
   for (const p of Object.keys(platforms)) {
     if (!cfg.has[p] || !platforms[p].accountComments) continue;
@@ -52,9 +64,9 @@ async function sync({ days = 14 } = {}) {
 }
 
 const stats = { replied: 0 };
-async function handle(platform, c, t, { mine, rules }) {
-  const ins = db.prepare(`INSERT OR IGNORE INTO comments(platform,remote_id,media_remote_id,target_id,parent_remote_id,author,text,created_at,replied)
-    VALUES(?,?,?,?,?,?,?,?,?)`).run(platform, c.remote_id, t.remote_id, t.id, c.parent_remote_id, c.author, c.text, c.created_at || now(), c.already_replied ? 1 : 0);
+async function handle(platform, c, t, { mine, rules, account = null }) {
+  const ins = db.prepare(`INSERT OR IGNORE INTO comments(platform,remote_id,media_remote_id,target_id,parent_remote_id,author,text,created_at,replied,account)
+    VALUES(?,?,?,?,?,?,?,?,?,?)`).run(platform, c.remote_id, t.remote_id, t.id, c.parent_remote_id, c.author, c.text, c.created_at || now(), c.already_replied ? 1 : 0, account);
   if (!ins.changes) return false;
   if (c.already_replied) return true;
   const own = c.author && mine.includes(String(c.author).toLowerCase());
@@ -69,7 +81,7 @@ async function handle(platform, c, t, { mine, rules }) {
   try {
     if (rule) { await replyTo(platform, c.remote_id, rule.reply_text, rule.id); stats.replied++; }
     // Pro add-on: AI replies (comments + Google reviews), comment → DM funnel, etc.
-    for (const fn of plugins.hooks.onComment) { if (await fn({ comment: c, target: t, rule, platform, replyTo, platforms })) { stats.replied++; break; } }
+    for (const fn of plugins.hooks.onComment) { if (await fn({ comment: c, target: t, rule, platform, replyTo, platforms, account })) { stats.replied++; break; } }
   } catch (e) { event('warn', 'inbox', `auto-reply failed on ${platform}: ${log.scrub(e.message)}`); }
   return true;
 }
@@ -79,13 +91,16 @@ const ABUSE_RE = /\b(madarchod|behenchod|bhenchod|chutiya|chutiye|bhosdi|bhosdik
 const isAbusive = t => ABUSE_RE.test(String(t || ''));
 
 async function replyTo(platform, remoteId, text, ruleId = null) {
-  const row = db.prepare('SELECT media_remote_id FROM comments WHERE platform=? AND remote_id=?').get(platform, remoteId) || {};
-  const r = await platforms[platform].reply(remoteId, text, { media_remote_id: row.media_remote_id });
+  const row = db.prepare('SELECT media_remote_id, account FROM comments WHERE platform=? AND remote_id=?').get(platform, remoteId) || {};
+  // reply from the account the comment came in on (inside a sync we already are in that account; runAs then is a no-op swap to the same tokens)
+  const send = () => platforms[platform].reply(remoteId, text, { media_remote_id: row.media_remote_id });
+  const cur = cfg.currentAccount();
+  const r = (row.account || null) === (cur || null) ? await send() : await require('../accountctx').runAs(row.account || null, send);
   db.prepare('UPDATE comments SET replied=1, reply_text=?, reply_rule_id=?, replied_at=? WHERE platform=? AND remote_id=?').run(text, ruleId, now(), platform, remoteId);
   if (ruleId) db.prepare('UPDATE rules SET hits=hits+1 WHERE id=?').run(ruleId);
   // remember our own reply so it is not treated as a new comment
   const id = r && (r.id || (r.snippet && r.id));
-  if (id) db.prepare(`INSERT OR IGNORE INTO comments(platform,remote_id,parent_remote_id,author,text,created_at,replied) VALUES(?,?,?,?,?,?,1)`).run(platform, id, remoteId, '(you)', text, now());
+  if (id) db.prepare(`INSERT OR IGNORE INTO comments(platform,remote_id,parent_remote_id,author,text,created_at,replied,account) VALUES(?,?,?,?,?,?,1,?)`).run(platform, id, remoteId, '(you)', text, now(), row.account || null);
   return r;
 }
 

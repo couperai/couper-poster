@@ -153,8 +153,9 @@ function health() {
 
 function events(limit = 100) { return db.prepare('SELECT * FROM events ORDER BY id DESC LIMIT ?').all(Math.min(limit, 500)); }
 
-function comments({ platform, unreplied, limit = 100 } = {}) {
+function comments({ platform, unreplied, limit = 100, account } = {}) {
   const w = ["author != '(you)'"]; const a = [];
+  if (account) { w.push('c.account=?'); a.push(account); }
   if (platform) { w.push('c.platform=?'); a.push(platform); }
   if (unreplied) w.push('c.replied=0');
   return db.prepare(`SELECT c.*, p.ext_id, t.permalink FROM comments c LEFT JOIN targets t ON t.id=c.target_id LEFT JOIN posts p ON p.id=t.post_id
