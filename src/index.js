@@ -26,7 +26,9 @@ app.use((req, res, next) => {
   next();
 });
 app.use((req, res, next) => { res.setHeader('X-Powered-By', madeBy); next(); });
-app.use(express.json({ limit: '2mb', verify: (req, res, buf) => { if (req.path.startsWith('/webhooks/')) req.rawBody = buf; } }));
+const jsonSmall = express.json({ limit: '2mb', verify: (req, res, buf) => { if (req.path.startsWith('/webhooks/')) req.rawBody = buf; } });
+const jsonLarge = express.json({ limit: '12mb' }); // file uploads sent as base64 (e.g. PDFs for a knowledge base) – signed-in API only
+app.use((req, res, next) => (/^\/api\/v1\/.+\/(upload|knowledge\/pdf)$/.test(req.path) ? jsonLarge : jsonSmall)(req, res, next));
 
 // Public: uploaded media (random names) so platforms can fetch them; health ping
 app.use('/media', express.static(path.join(cfg.dataDir, 'uploads'), { index: false, dotfiles: 'deny', maxAge: '1d' }));
