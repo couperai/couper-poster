@@ -283,3 +283,7 @@ body{font-size:15.5px}
 .fx-sub .fx-del:hover{background:#fdecea;color:#b91c1c}
 .fx-sub .fx-new{color:#0b8a84;font-weight:700;margin-top:4px}
 .fx-sub .fx-new:hover{background:rgba(11,138,132,.08)}
+
+.forgot{margin:8px 0 4px;font-size:13px;text-align:left}
+.forgot summary{cursor:pointer;color:#0b8a84;font-weight:600}
+.forgot pre{margin:6px 0;padding:8px 10px;border-radius:8px;background:rgba(11,110,110,.08);font-size:13px;white-space:pre-wrap}

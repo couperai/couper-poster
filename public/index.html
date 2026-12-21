@@ -23,6 +23,11 @@
     <label data-i18n="password">Password</label><input name="password" type="password" autocomplete="current-password" required>
     <button class="btn primary" data-i18n="login">Login</button>
     <p id="loginErr" class="err"></p>
+    <details class="forgot"><summary>Password ya username bhool gaye? / Forgot password?</summary>
+      <p class="mute">Ye dashboard aapke apne server par chalta hai, isliye reset bhi wahin se hota hai (koi email link nahi, taaki koi aur reset na kar sake). Server ke terminal mein Couper Poster ke folder mein chalao:</p>
+      <pre>npm run set-password</pre>
+      <p class="mute">Ye aapka current username dikhayega aur naya password poochega (password screen par nahi dikhta). Phir service restart karo. / This dashboard runs on your own server: run the command above in the Couper Poster folder, then restart the service.</p>
+    </details>
     <p class="brand-foot">Made by <a href="https://couperai.com" target="_blank" rel="noopener">Couper Ai Technologies</a></p>
   </form>
 </div>
