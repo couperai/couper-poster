@@ -29,6 +29,6 @@ require(R+'net').assertPublicUrl=async()=>{}; const pub=require(R+'worker/publis
   const svc = require(R + 'service'); const assert = require('assert');
   const base = { type: 'post', scheduled_at: Date.now() + 3600e3, images: ['https://example.com/x.jpg'], caption: 'k', platforms: ['facebook'], account: 'ws:7' };
   assert.strictEqual(svc.createPost(base, 'mcp').status, 'pending_approval');
-  assert.strictEqual(svc.createPost(base, 'mcp', { autoPublish: true }).status, 'approved');
+  assert.strictEqual(svc.createPost({ ...base, caption: 'k2' }, 'mcp', { autoPublish: true }).status, 'approved');
   console.log('✓ auto-publish workspace key skips approval, others wait');
 })();
