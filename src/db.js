@@ -86,6 +86,7 @@ CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT);
 // migrations for older databases
 try { db.exec("ALTER TABLE rules ADD COLUMN channel TEXT NOT NULL DEFAULT 'both'"); } catch { /* exists */ }
 try { db.exec('ALTER TABLE posts ADD COLUMN account TEXT'); } catch { /* exists */ } // null = the .env account
+try { db.exec('ALTER TABLE api_keys ADD COLUMN account TEXT'); } catch { /* exists */ } // set = key works only for that account (workspace)
 
 const now = () => Date.now();
 const J = (s, d = {}) => { try { return s ? JSON.parse(s) : d; } catch { return d; } };
@@ -107,8 +108,9 @@ function hydratePost(p) {
 
 function getPost(id) { return hydratePost(db.prepare('SELECT * FROM posts WHERE id=?').get(id)); }
 
-function listPosts({ from, to, status, limit = 200 } = {}) {
+function listPosts({ from, to, status, limit = 200, account } = {}) {
   const w = []; const a = [];
+  if (account) { w.push('account=?'); a.push(account); }
   if (from) { w.push('scheduled_at>=?'); a.push(from); }
   if (to) { w.push('scheduled_at<?'); a.push(to); }
   if (status) { w.push('status=?'); a.push(status); }

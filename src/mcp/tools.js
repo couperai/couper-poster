@@ -7,9 +7,10 @@ const svc = require('../service');
 const ok = data => ({ content: [{ type: 'text', text: JSON.stringify(data, null, 1) }] });
 const safe = fn => async (args) => { try { return ok(await fn(args || {})); } catch (e) { return { isError: true, content: [{ type: 'text', text: 'Error: ' + (e.issues ? JSON.stringify(e.issues) : e.message) }] }; } };
 
-function buildServer() {
+function buildServer({ account = null } = {}) {
   const { madeBy } = require('../brand');
   const s = new McpServer({ name: 'couper-poster', title: madeBy, version: require('../../package.json').version });
+  if (account) return scopedServer(s, account);
 
   s.registerTool('health', { description: 'Status: which platforms are connected, dry-run or live, job health, queue counts.', inputSchema: {} }, safe(() => svc.health()));
 
@@ -55,6 +56,28 @@ function buildServer() {
   // Pro add-on tools
   for (const fn of require('../plugins').hooks.mcpTools) { try { fn(s, { z, safe, svc }); } catch (e) { console.error('pro mcp tools:', e.message); } }
 
+  return s;
+}
+
+// A workspace key: only that workspace's posts – schedule (always from this workspace), list, get, cancel, stats.
+function scopedServer(s, account) {
+  const own = id => { const p = svc.getPost(id); if (!p || p.account !== account) throw new Error('post not found in this workspace'); return p; };
+  const info = () => { const f = require('../plugins').hooks.accountInfo; return f ? f(account) : { account }; };
+  s.registerTool('my_workspace', { description: 'This workspace: name and the connected Facebook Page, Instagram and YouTube channel that posts go to.', inputSchema: {} }, safe(() => info()));
+  s.registerTool('list_posts', { description: "This workspace's scheduled/published posts.", inputSchema: { from: z.string().optional(), to: z.string().optional(), status: z.string().optional(), limit: z.number().int().max(500).optional() } },
+    safe(a => svc.listPosts({ account, from: a.from ? Date.parse(a.from) : undefined, to: a.to ? Date.parse(a.to) : undefined, status: a.status, limit: a.limit || 50 })));
+  s.registerTool('get_post', { description: 'One post of this workspace with per-platform status and links.', inputSchema: { id: z.number().int() } }, safe(a => own(a.id)));
+  s.registerTool('schedule_post', {
+    description: "Schedule a post to this workspace's Instagram/Facebook/YouTube. Media must be public URLs. scheduled_at: ISO time with offset, unix ms, or \"auto\".",
+    inputSchema: {
+      type: z.enum(['reel', 'short', 'long', 'post', 'carousel', 'story']).default('reel'), scheduled_at: z.union([z.string(), z.number()]),
+      platforms: z.array(z.enum(['instagram', 'facebook', 'youtube'])).optional(), video_url: z.string().optional(), cover_url: z.string().optional(), images: z.array(z.string()).optional(),
+      caption: z.string().optional(), youtube_title: z.string().optional(), youtube_description: z.string().optional(), youtube_privacy: z.enum(['private', 'unlisted', 'public']).optional(),
+    },
+  }, safe(a => svc.createPost({ account, type: a.type, scheduled_at: a.scheduled_at, platforms: a.platforms, video_url: a.video_url, cover_url: a.cover_url, images: a.images, caption: a.caption || '',
+    options: { youtube: Object.fromEntries(Object.entries({ title: a.youtube_title, description: a.youtube_description, privacy: a.youtube_privacy }).filter(([, v]) => v !== undefined)) } }, 'mcp')));
+  s.registerTool('cancel_post', { description: 'Cancel a post of this workspace that is not yet published.', inputSchema: { id: z.number().int() } }, safe(a => { own(a.id); return svc.cancel(a.id); }));
+  s.registerTool('post_stats', { description: 'Latest metrics of one post of this workspace.', inputSchema: { id: z.number().int() } }, safe(a => { own(a.id); return svc.postStats(a.id); }));
   return s;
 }
 

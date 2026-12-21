@@ -12,5 +12,15 @@ require(R+'net').assertPublicUrl=async()=>{}; const pub=require(R+'worker/publis
   const st=id=>db.db.prepare('SELECT status,error FROM targets WHERE post_id=?').get(id);
   console.log(seen, st(a), st(b), st(c));
   assert.deepStrictEqual(seen.sort(),['envtok@envpage','t7@p7']); assert.strictEqual(st(c).status,'skipped');
-  console.log('✓ core multi-account publish'); process.exit(0);
+  console.log('✓ core multi-account publish'); setTimeout(() => process.exit(0), 800);
 })().catch(e=>{console.error(e);process.exit(1)});
+// workspace API keys: only that workspace's posts
+(async () => {
+  await new Promise(r => setTimeout(r, 300));
+  const auth = require(R + 'auth'); const assert = require('assert');
+  const key = auth.createApiKey('ws7', 'ws:7');
+  const call = (method, path) => { let code = 200; const req = { method, path, headers: { authorization: 'Bearer ' + key } }; const res = { status(c) { code = c; return { json() {} }; } }; let passed = false; auth.requireAuth(req, res, () => { passed = true; }); return passed ? req.user.account : code; };
+  assert.strictEqual(call('GET', '/posts'), 'ws:7'); assert.strictEqual(call('POST', '/posts'), 'ws:7');
+  assert.strictEqual(call('GET', '/stats/overview'), 403); assert.strictEqual(call('GET', '/frontdesk/workspaces'), 403); assert.strictEqual(call('POST', '/api-keys'), 403);
+  console.log('✓ workspace API key limited to its posts');
+})();

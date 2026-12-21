@@ -48,9 +48,10 @@ async function login(req, res) {
 function logout(req, res) { res.setHeader('Set-Cookie', `${COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`); res.json({ ok: true }); }
 
 const hashKey = k => crypto.createHash('sha256').update(k).digest('hex');
-function createApiKey(name) {
+// account: a workspace key ("ws:3") – such a key can only see and post for that workspace
+function createApiKey(name, account = null) {
   const key = 'cp_' + crypto.randomBytes(24).toString('base64url');
-  db.prepare('INSERT INTO api_keys(name,key_hash,prefix,created_at) VALUES(?,?,?,?)').run(name, hashKey(key), key.slice(0, 7), now());
+  db.prepare('INSERT INTO api_keys(name,key_hash,prefix,created_at,account) VALUES(?,?,?,?,?)').run(name, hashKey(key), key.slice(0, 7), now(), account || null);
   return key; // shown once
 }
 function checkApiKey(key) {
@@ -67,9 +68,16 @@ function requireAuth(req, res, next) {
   const h = req.headers.authorization || '';
   const key = h.startsWith('Bearer ') ? h.slice(7).trim() : null;
   const k = checkApiKey(key);
-  if (k) { req.user = { name: 'api:' + k.name, via: 'api_key' }; return next(); }
+  if (k) {
+    req.user = { name: 'api:' + k.name, via: 'api_key', account: k.account || null };
+    if (k.account && !scopedAllowed(req)) return res.status(403).json({ error: 'this key belongs to one workspace and can only manage its posts' });
+    return next();
+  }
   res.status(401).json({ error: 'unauthorized' });
 }
+// what a workspace key may call (paths relative to /api/v1); everything else (stats, DMs, settings, other accounts) is refused
+const SCOPED = [['GET', /^\/health$/], ['GET', /^\/posts$/], ['POST', /^\/posts$/], ['GET', /^\/posts\/\d+$/], ['POST', /^\/posts\/\d+\/cancel$/], ['GET', /^\/posts\/\d+\/stats$/]];
+const scopedAllowed = req => SCOPED.some(([m, re]) => m === req.method && re.test(req.path));
 
 // CSRF-lite: cookie sessions must send X-Requested-With on writes (SameSite=Strict also protects)
 function csrf(req, res, next) {

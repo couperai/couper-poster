@@ -30,16 +30,16 @@ r.get('/features', wrap(() => svc.features()));
 r.get('/events', wrap(req => svc.events(Number(req.query.limit) || 100)));
 
 // Posts
-r.get('/posts', wrap(req => svc.listPosts({ from: req.query.from ? Date.parse(req.query.from) : undefined, to: req.query.to ? Date.parse(req.query.to) : undefined, status: req.query.status, limit: Math.min(Number(req.query.limit) || 200, 1000) })));
-r.post('/posts', wrap(req => svc.createPost(req.body, req.user.via === 'session' ? 'dashboard' : 'api')));
-r.get('/posts/:id', wrap(req => svc.getPost(Number(req.params.id)) || Promise.reject(Object.assign(new Error('not found'), { status: 404 }))));
+r.get('/posts', wrap(req => svc.listPosts({ account: req.user.account || undefined, from: req.query.from ? Date.parse(req.query.from) : undefined, to: req.query.to ? Date.parse(req.query.to) : undefined, status: req.query.status, limit: Math.min(Number(req.query.limit) || 200, 1000) })));
+r.post('/posts', wrap(req => svc.createPost(req.user.account ? { ...req.body, account: req.user.account } : req.body, req.user.via === 'session' ? 'dashboard' : 'api')));
+r.get('/posts/:id', wrap(req => { const p = svc.getPost(Number(req.params.id)); if (!p || (req.user.account && p.account !== req.user.account)) throw Object.assign(new Error('not found'), { status: 404 }); return p; }));
 r.patch('/posts/:id', wrap(req => svc.updatePost(Number(req.params.id), req.body)));
 r.post('/posts/:id/approve', wrap(req => svc.approve(Number(req.params.id), req.user.via)));
 r.post('/posts/approve', wrap(req => svc.approveMany((Array.isArray(req.body.ids) ? req.body.ids : []).slice(0, 500).map(Number), req.user.via)));
-r.post('/posts/:id/cancel', wrap(req => svc.cancel(Number(req.params.id))));
+r.post('/posts/:id/cancel', wrap(req => { if (req.user.account) { const p = svc.getPost(Number(req.params.id)); if (!p || p.account !== req.user.account) throw Object.assign(new Error('not found'), { status: 404 }); } return svc.cancel(Number(req.params.id)); }));
 r.post('/posts/:id/publish-now', wrap(req => svc.publishNow(Number(req.params.id), req.user.via)));
 r.post('/targets/:id/retry', wrap(req => svc.retry(Number(req.params.id))));
-r.get('/posts/:id/stats', wrap(req => svc.postStats(Number(req.params.id))));
+r.get('/posts/:id/stats', wrap(req => { if (req.user.account) { const p = svc.getPost(Number(req.params.id)); if (!p || p.account !== req.user.account) throw Object.assign(new Error('not found'), { status: 404 }); } return svc.postStats(Number(req.params.id)); }));
 
 // Stats
 r.get('/stats/overview', wrap(() => svc.overview()));
@@ -63,8 +63,13 @@ r.post('/jobs/report', wrap(() => reportJob.sendMorning()));
 r.get('/jobs/report/preview', wrap(() => reportJob.build()));
 
 // API keys (dashboard session only)
-r.get('/api-keys', wrap(() => db.prepare('SELECT id,name,prefix,created_at,last_used_at,revoked FROM api_keys ORDER BY id DESC').all()));
-r.post('/api-keys', wrap(req => { if (req.user.via !== 'session') throw Object.assign(new Error('session only'), { status: 403 }); return { key: createApiKey(String(req.body.name || 'agent').slice(0, 60)), note: 'Copy now – it will not be shown again.' }; }));
+r.get('/api-keys', wrap(() => db.prepare('SELECT id,name,prefix,created_at,last_used_at,revoked,account FROM api_keys ORDER BY id DESC').all()));
+r.post('/api-keys', wrap(req => {
+  if (req.user.via !== 'session') throw Object.assign(new Error('session only'), { status: 403 });
+  const account = req.body.account ? String(req.body.account) : null;
+  if (account && !/^[a-z0-9:_+-]{1,120}$/i.test(account)) throw Object.assign(new Error('bad account'), { status: 400 });
+  return { key: createApiKey(String(req.body.name || 'agent').slice(0, 60), account), account, note: 'Copy now – it will not be shown again.' };
+}));
 r.delete('/api-keys/:id', wrap(req => { if (req.user.via !== 'session') throw Object.assign(new Error('session only'), { status: 403 }); db.prepare('UPDATE api_keys SET revoked=1 WHERE id=?').run(Number(req.params.id)); return { ok: true }; }));
 
 // Upload (no app-side size limit; streamed to disk). Served publicly at /media/<random>.<ext> so Meta/YouTube can fetch it.
