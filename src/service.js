@@ -76,7 +76,7 @@ function createPost(body, source = 'api', { autoPublish = false } = {}) {
     if (!p.platforms || !p.platforms.length || bad.length) throw Object.assign(new Error(`text-only posts work on ${TEXT_OK.join(', ')} – remove: ${bad.join(', ') || 'instagram, facebook, youtube'}`), { status: 400 });
   }
   p.scheduled_at = resolveTime(p.scheduled_at, p.platforms || []);
-  if (!p.ext_id) p.ext_id = `${source}_${now().toString(36)}`;
+  if (!p.ext_id) p.ext_id = `${source}_${now().toString(36)}${require('crypto').randomBytes(3).toString('hex')}`; // random part: two posts in the same millisecond must not merge
   const r = upsertPost(p, { source });
   event('info', 'create', `post ${p.ext_id} created via ${source}`, r.id);
   return getPost(r.id);
