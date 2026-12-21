@@ -12,7 +12,7 @@ require(R+'net').assertPublicUrl=async()=>{}; const pub=require(R+'worker/publis
   const st=id=>db.db.prepare('SELECT status,error FROM targets WHERE post_id=?').get(id);
   console.log(seen, st(a), st(b), st(c));
   assert.deepStrictEqual(seen.sort(),['envtok@envpage','t7@p7']); assert.strictEqual(st(c).status,'skipped');
-  console.log('✓ core multi-account publish'); setTimeout(() => process.exit(0), 800);
+  console.log('✓ core multi-account publish'); setTimeout(() => process.exit(0), 1500);
 })().catch(e=>{console.error(e);process.exit(1)});
 // workspace API keys: only that workspace's posts
 (async () => {
