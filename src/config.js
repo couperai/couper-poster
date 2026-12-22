@@ -42,6 +42,7 @@ const cfg = {
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
   ytRefreshToken: process.env.YT_REFRESH_TOKEN || '',
+  ytChannelId: process.env.YT_CHANNEL_ID || '',      // optional: uploads for the .env account stop if the token is another channel
   ytDefaultPrivacy: process.env.YT_DEFAULT_PRIVACY || 'private', // private | unlisted | public
   ytCategoryId: process.env.YT_CATEGORY_ID || '22',
   ytDailyUploadLimit: int(process.env.YT_DAILY_UPLOAD_LIMIT, 100),

@@ -7,18 +7,51 @@ const { ApiError, sleep } = require('./graph');
 const { kvGet, kvSet } = require('../db');
 const { safeFetch } = require('../net');
 
-let cached = { token: null, exp: 0 };
+// Access tokens are cached per refresh token (one entry per connected channel). A single shared cache once let a
+// workspace's upload use another channel's token, so the video went to the wrong channel.
+const crypto = require('crypto');
+const tokenCache = new Map(); // sha256(client id + refresh token) -> { token, exp, channelId, channelAt }
+const cacheKey = () => crypto.createHash('sha256').update(`${cfg.googleClientId}\n${cfg.ytRefreshToken}`).digest('hex');
 
 async function accessToken() {
-  if (cached.token && Date.now() < cached.exp - 60000) return cached.token;
+  if (!cfg.ytRefreshToken) throw new ApiError('YouTube is not connected for this account', { status: 409 });
+  const key = cacheKey();
+  const c = tokenCache.get(key);
+  if (c && c.token && Date.now() < c.exp - 60000) return c.token;
   const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_id: cfg.googleClientId, client_secret: cfg.googleClientSecret, refresh_token: cfg.ytRefreshToken, grant_type: 'refresh_token' }),
   });
   const b = await res.json();
   if (!res.ok) throw new ApiError('Google token refresh failed: ' + (b.error_description || b.error), { status: res.status, transient: res.status >= 500 });
-  cached = { token: b.access_token, exp: Date.now() + b.expires_in * 1000 };
-  return cached.token;
+  if (tokenCache.size > 500) tokenCache.clear();
+  tokenCache.set(key, { ...(c || {}), token: b.access_token, exp: Date.now() + b.expires_in * 1000 });
+  return b.access_token;
+}
+
+// Which channel this token really belongs to (channels?mine=true), cached 10 minutes per token.
+async function myChannelId() {
+  const key = cacheKey(); await accessToken();
+  const c = tokenCache.get(key);
+  if (c && c.channelId && Date.now() - c.channelAt < 600000) return c.channelId;
+  const { body } = await api('GET', 'https://www.googleapis.com/youtube/v3/channels', { query: { part: 'id', mine: 'true' } });
+  const id = ((body.items || [])[0] || {}).id || null;
+  if (!id) throw new ApiError('This Google login has no YouTube channel', { status: 409 });
+  tokenCache.set(key, { ...tokenCache.get(key), channelId: id, channelAt: Date.now() });
+  return id;
+}
+
+// Stop before anything is uploaded or changed if the token is not the expected channel.
+// A workspace always has its channel id (saved when it was connected); the .env account checks YT_CHANNEL_ID when set.
+async function assertChannel() {
+  const want = cfg.ytChannelId || '';
+  if (!want) {
+    if (cfg.currentAccount && cfg.currentAccount()) throw new ApiError(`YouTube channel id missing for ${cfg.currentAccount()} – reconnect YouTube in this workspace`, { status: 409, code: 'wrong_channel' });
+    return null;
+  }
+  const got = await myChannelId();
+  if (got !== want) throw new ApiError(`Stopped: this login is YouTube channel ${got}, but ${cfg.currentAccount ? cfg.currentAccount() || 'this account' : 'this account'} is channel ${want}. Nothing was uploaded.`, { status: 409, code: 'wrong_channel' });
+  return got;
 }
 
 async function api(method, url, { query, json, headers = {}, body } = {}) {
@@ -109,6 +142,7 @@ async function publish(post, state = {}) {
     if (!state.video_id) {
       if (!state.upload_url) {
         if (uploadsToday() >= cfg.ytDailyUploadLimit) throw new ApiError(`YouTube daily upload limit (${cfg.ytDailyUploadLimit}) reached – will retry`, { transient: true, code: 'quota' });
+        await assertChannel();   // right channel for this workspace, before any upload
         const size = await download(post.video_url, file);
         const { res } = await api('POST', 'https://www.googleapis.com/upload/youtube/v3/videos', {
           query: { uploadType: 'resumable', part: 'snippet,status' }, json: buildMeta(post),
@@ -193,7 +227,7 @@ function isoDur(d) {
 async function account() {
   const { body } = await api('GET', 'https://www.googleapis.com/youtube/v3/channels', { query: { part: 'statistics,snippet', mine: 'true' } });
   const c = (body.items || [])[0] || {};
-  return { followers: Number((c.statistics || {}).subscriberCount || 0), views: Number((c.statistics || {}).viewCount || 0), name: c.snippet && c.snippet.title };
+  return { followers: Number((c.statistics || {}).subscriberCount || 0), views: Number((c.statistics || {}).viewCount || 0), name: c.snippet && c.snippet.title, channel_id: c.id || null };
 }
 
 async function comments(videoId) {
@@ -211,6 +245,7 @@ const reply = (parentId, text) => api('POST', 'https://www.googleapis.com/youtub
 
 // ---- editing a published video (title, description, tags, privacy, thumbnail, playlist) ----
 async function updateVideo(videoId, { title, description, tags, privacy } = {}) {
+  await assertChannel();
   const { body } = await api('GET', 'https://www.googleapis.com/youtube/v3/videos', { query: { part: 'snippet,status', id: videoId } });
   const v = (body.items || [])[0]; if (!v) throw new ApiError('video not found on this channel');
   const sn = { title: v.snippet.title, description: v.snippet.description, tags: v.snippet.tags, categoryId: v.snippet.categoryId, defaultLanguage: v.snippet.defaultLanguage };
@@ -223,6 +258,7 @@ async function updateVideo(videoId, { title, description, tags, privacy } = {}) 
   return { id: videoId, title: r.body.snippet && r.body.snippet.title, privacy: r.body.status && r.body.status.privacyStatus };
 }
 async function setThumbnail(videoId, imageUrl) {
+  await assertChannel();
   const img = await safeFetch(imageUrl); const buf = Buffer.from(await img.arrayBuffer());
   await api('POST', 'https://www.googleapis.com/upload/youtube/v3/thumbnails/set', { query: { videoId }, body: buf, headers: { 'Content-Type': img.headers.get('content-type') || 'image/jpeg' } });
   return { id: videoId, thumbnail: 'set' };
@@ -232,12 +268,14 @@ async function playlists() {
   return (body.items || []).map(p => ({ id: p.id, title: p.snippet.title, videos: p.contentDetails.itemCount, privacy: p.status && p.status.privacyStatus }));
 }
 async function createPlaylist(title, privacy = 'public', description = '') {
+  await assertChannel();
   const { body } = await api('POST', 'https://www.googleapis.com/youtube/v3/playlists', { query: { part: 'snippet,status' }, json: { snippet: { title: String(title).slice(0, 150), description }, status: { privacyStatus: privacy } } });
   return { id: body.id, title: body.snippet && body.snippet.title };
 }
 async function addToPlaylist(videoId, playlistId) {
+  await assertChannel();
   await api('POST', 'https://www.googleapis.com/youtube/v3/playlistItems', { query: { part: 'snippet' }, json: { snippet: { playlistId, resourceId: { kind: 'youtube#video', videoId } } } });
   return { id: videoId, playlist: playlistId };
 }
 
-module.exports = { updateVideo, setThumbnail, playlists, createPlaylist, addToPlaylist, publish, mediaInsights, account, comments, reply, uploadsToday, accessToken, sleep, api, isoDur };
+module.exports = { assertChannel, myChannelId, _tokenCache: tokenCache, updateVideo, setThumbnail, playlists, createPlaylist, addToPlaylist, publish, mediaInsights, account, comments, reply, uploadsToday, accessToken, sleep, api, isoDur };

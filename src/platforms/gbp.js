@@ -8,12 +8,16 @@ const cfg = require('../config');
 const { request, ApiError } = require('./http');
 const { kvGet, kvSet } = require('../db');
 
-let cache = { token: null, exp: 0 };
+// access tokens cached per refresh token (each workspace's Google Business login has its own)
+const cache = new Map();
 async function token() {
-  if (cache.token && Date.now() < cache.exp - 60000) return cache.token;
+  const key = require('crypto').createHash('sha256').update(`${cfg.googleClientId}\n${cfg.gbpRefreshToken}`).digest('hex');
+  const c = cache.get(key);
+  if (c && Date.now() < c.exp - 60000) return c.token;
   const b = await request('POST', 'https://oauth2.googleapis.com/token', { form: { client_id: cfg.googleClientId, client_secret: cfg.googleClientSecret, refresh_token: cfg.gbpRefreshToken, grant_type: 'refresh_token' } });
-  cache = { token: b.access_token, exp: Date.now() + b.expires_in * 1000 };
-  return cache.token;
+  if (cache.size > 500) cache.clear();
+  cache.set(key, { token: b.access_token, exp: Date.now() + b.expires_in * 1000 });
+  return b.access_token;
 }
 const H = async () => ({ Authorization: 'Bearer ' + (await token()) });
 const LOC = () => `https://mybusiness.googleapis.com/v4/accounts/${cfg.gbpAccountId}/locations/${cfg.gbpLocationId}`;
