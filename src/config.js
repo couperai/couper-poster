@@ -45,6 +45,11 @@ const cfg = {
   ytChannelId: process.env.YT_CHANNEL_ID || '',      // optional: uploads for the .env account stop if the token is another channel
   ytDefaultPrivacy: process.env.YT_DEFAULT_PRIVACY || 'private', // private | unlisted | public
   ytCategoryId: process.env.YT_CATEGORY_ID || '22',
+  // YouTube video + title language (BCP-47, e.g. hi, en-US). A workspace can have its own (Pro: Workspaces → YouTube settings).
+  ytLanguage: process.env.YT_LANGUAGE || 'hi',
+  ytAudioLanguage: process.env.YT_AUDIO_LANGUAGE || '',     // empty = same as ytLanguage
+  // YouTube "altered or synthetic content" (AI) label: true / false; empty = not sent (YouTube's own default)
+  ytSynthetic: /^(1|true|yes|on)$/i.test(process.env.YT_SYNTHETIC || '') ? true : /^(0|false|no|off)$/i.test(process.env.YT_SYNTHETIC || '') ? false : null,
   ytDailyUploadLimit: int(process.env.YT_DAILY_UPLOAD_LIMIT, 100),
 
   // LinkedIn (personal profile with w_member_social; company page needs LinkedIn Community Management API approval)

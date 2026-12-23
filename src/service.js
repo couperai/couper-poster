@@ -35,6 +35,7 @@ const PostInput = z.object({
       title: z.string().max(100).optional(), description: z.string().max(5000).optional(), tags: z.array(z.string()).optional(),
       privacy: z.enum(['private', 'unlisted', 'public']).optional(), publish_at: z.string().optional(), playlist_id: z.string().optional(),
       category_id: z.string().optional(), made_for_kids: z.boolean().optional(), set_thumbnail: z.boolean().optional(), synthetic: z.boolean().optional(),
+      language: z.string().regex(/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/).optional(), audio_language: z.string().regex(/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/).optional(),
     }).passthrough().optional(),
   }).default({}),
   approved: z.boolean().optional(),

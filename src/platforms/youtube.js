@@ -92,12 +92,15 @@ function buildMeta(post) {
   const privacy = o.privacy || cfg.ytDefaultPrivacy;
   const status = { privacyStatus: privacy, selfDeclaredMadeForKids: !!o.made_for_kids, embeddable: true };
   if (o.publish_at) { status.privacyStatus = 'private'; status.publishAt = new Date(o.publish_at).toISOString(); }
-  if (o.synthetic != null) status.containsSyntheticMedia = !!o.synthetic;
+  // AI label: the post's own choice first, then the workspace / account default; nothing is sent when neither is set
+  const synthetic = o.synthetic != null ? !!o.synthetic : (cfg.ytSynthetic === true || cfg.ytSynthetic === false ? cfg.ytSynthetic : null);
+  if (synthetic != null) status.containsSyntheticMedia = synthetic;
+  const lang = o.language || cfg.ytLanguage || 'hi';
   return {
     snippet: {
       title, description: (o.description ?? post.caption ?? '').slice(0, 5000),
       tags: o.tags || [], categoryId: String(o.category_id || cfg.ytCategoryId),
-      defaultLanguage: o.language || 'hi', defaultAudioLanguage: o.audio_language || o.language || 'hi',
+      defaultLanguage: lang, defaultAudioLanguage: o.audio_language || o.language || cfg.ytAudioLanguage || lang,
     },
     status,
   };
@@ -278,4 +281,4 @@ async function addToPlaylist(videoId, playlistId) {
   return { id: videoId, playlist: playlistId };
 }
 
-module.exports = { assertChannel, myChannelId, _tokenCache: tokenCache, updateVideo, setThumbnail, playlists, createPlaylist, addToPlaylist, publish, mediaInsights, account, comments, reply, uploadsToday, accessToken, sleep, api, isoDur };
+module.exports = { buildMeta, assertChannel, myChannelId, _tokenCache: tokenCache, updateVideo, setThumbnail, playlists, createPlaylist, addToPlaylist, publish, mediaInsights, account, comments, reply, uploadsToday, accessToken, sleep, api, isoDur };

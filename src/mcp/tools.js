@@ -31,6 +31,7 @@ function buildServer({ account = null, autoPublish = false } = {}) {
       caption: z.string().optional(), topic: z.string().optional(), niche: z.string().optional(), ext_id: z.string().optional(),
       youtube_title: z.string().optional(), youtube_description: z.string().optional(), youtube_tags: z.array(z.string()).optional(),
       youtube_privacy: z.enum(['private', 'unlisted', 'public']).optional(), youtube_playlist_id: z.string().optional(),
+      youtube_language: z.string().optional().describe('Video + title language, e.g. hi or en-US. Default: the workspace setting'), youtube_ai_label: z.boolean().optional().describe('YouTube altered/synthetic (AI) content label. Default: the workspace setting'),
       instagram_caption: z.string().optional(), facebook_caption: z.string().optional(),
       account: z.string().optional().describe('Workspace to post from (Pro: list_workspaces gives keys like "ws:3"). Leave out for the main accounts.'),
     },
@@ -40,7 +41,7 @@ function buildServer({ account = null, autoPublish = false } = {}) {
     options: {
       instagram: a.instagram_caption ? { caption: a.instagram_caption } : {},
       facebook: a.facebook_caption ? { caption: a.facebook_caption } : {},
-      youtube: Object.fromEntries(Object.entries({ title: a.youtube_title, description: a.youtube_description, tags: a.youtube_tags, privacy: a.youtube_privacy, playlist_id: a.youtube_playlist_id }).filter(([, v]) => v !== undefined)),
+      youtube: Object.fromEntries(Object.entries({ title: a.youtube_title, description: a.youtube_description, tags: a.youtube_tags, privacy: a.youtube_privacy, playlist_id: a.youtube_playlist_id, language: a.youtube_language, synthetic: a.youtube_ai_label }).filter(([, v]) => v !== undefined)),
     },
   }, 'mcp')));
 
@@ -67,12 +68,14 @@ function scopedServer(s, account, autoPublish) {
   const own = id => { const p = svc.getPost(id); if (!p || p.account !== account) throw new Error('post not found in this workspace'); return p; };
   const ownVideo = id => { const p = own(id); const t = p.targets.find(x => x.platform === 'youtube' && x.remote_id); if (!t) throw new Error('this post has no published YouTube video yet'); return t.remote_id; };
   const info = () => { const f = require('../plugins').hooks.accountInfo; return f ? f(account) : { account }; };
-  const ytOpts = a => Object.fromEntries(Object.entries({ title: a.youtube_title, description: a.youtube_description, tags: a.youtube_tags, privacy: a.youtube_privacy, playlist_id: a.youtube_playlist_id, set_thumbnail: a.youtube_thumbnail_url ? true : undefined }).filter(([, v]) => v !== undefined));
+  const ytOpts = a => Object.fromEntries(Object.entries({ title: a.youtube_title, description: a.youtube_description, tags: a.youtube_tags, privacy: a.youtube_privacy, playlist_id: a.youtube_playlist_id, language: a.youtube_language, synthetic: a.youtube_ai_label, set_thumbnail: a.youtube_thumbnail_url ? true : undefined }).filter(([, v]) => v !== undefined));
   const plat = z.array(z.enum(['instagram', 'facebook', 'youtube', 'gbp'])).describe('gbp = Google Business Profile post');
   const ytFields = {
     youtube_title: z.string().max(100).optional(), youtube_description: z.string().max(5000).optional(), youtube_tags: z.array(z.string()).optional(),
     youtube_privacy: z.enum(['private', 'unlisted', 'public']).optional(), youtube_playlist_id: z.string().optional().describe('From youtube_playlists'),
     youtube_thumbnail_url: z.string().optional().describe('Public image URL for the custom YouTube thumbnail'),
+    youtube_language: z.string().optional().describe('Video + title language, e.g. hi or en-US. Default: this workspace\'s setting'),
+    youtube_ai_label: z.boolean().optional().describe('YouTube altered/synthetic (AI) content label. Default: this workspace\'s setting'),
   };
 
   s.registerTool('my_workspace', { description: 'This workspace: name and the connected Facebook Page, Instagram and YouTube channel that posts go to.', inputSchema: {} }, safe(() => info()));
