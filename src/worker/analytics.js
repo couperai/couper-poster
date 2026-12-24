@@ -24,14 +24,15 @@ function derive(m, durationSec) {
 }
 
 // latest snapshot per posted target
-function latestRows({ days = 30 } = {}) {
+function latestRows({ days = 30, account } = {}) {
   const since = Date.now() - days * 86400000;
+  const acc = account ? ' AND p.account=?' : '';
   return db.prepare(`
     SELECT t.id target_id, t.platform, t.remote_id, t.permalink, t.posted_at, p.id post_id, p.ext_id, p.type, p.topic, p.niche, p.caption, p.duration_sec,
       (SELECT metrics FROM stats s WHERE s.target_id=t.id ORDER BY collected_at DESC LIMIT 1) metrics,
       (SELECT collected_at FROM stats s WHERE s.target_id=t.id ORDER BY collected_at DESC LIMIT 1) collected_at
     FROM targets t JOIN posts p ON p.id=t.post_id
-    WHERE t.status='posted' AND t.posted_at>=? ORDER BY t.posted_at DESC`).all(since)
+    WHERE t.status='posted' AND t.posted_at>=?${acc} ORDER BY t.posted_at DESC`).all(...(account ? [since, account] : [since]))
     .map(r => { const m = J(r.metrics, {}); delete m.raw; return { ...r, metrics: m, derived: derive(m, r.duration_sec) }; });
 }
 
@@ -44,8 +45,10 @@ function bestSlots() {
   return { instagram: ['19:00', '21:00', '13:00'], facebook: ['20:00', '18:00', '13:00'], youtube: ['18:00', '20:00', '12:00'] };
 }
 
-function followerGrowth(days = 60) {
-  return db.prepare('SELECT day, platform, followers FROM account_stats WHERE day>=? ORDER BY day').all(new Date(Date.now() - days * 86400000).toISOString().slice(0, 10));
+function followerGrowth(days = 60, account) {
+  const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+  if (account) return db.prepare('SELECT day, platform, followers FROM account_stats_ws WHERE account=? AND day>=? ORDER BY day').all(account, since);
+  return db.prepare('SELECT day, platform, followers FROM account_stats WHERE day>=? ORDER BY day').all(since);
 }
 
 module.exports = { derive, latestRows, bestSlots, followerGrowth, hourOf, n, avg, r1 };

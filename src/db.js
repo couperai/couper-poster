@@ -49,6 +49,12 @@ CREATE TABLE IF NOT EXISTS account_stats (
   followers INTEGER, metrics TEXT NOT NULL DEFAULT '{}',
   PRIMARY KEY(day, platform)
 );
+-- the same daily follower snapshot, per workspace ("ws:3"); the .env account stays in account_stats
+CREATE TABLE IF NOT EXISTS account_stats_ws (
+  day TEXT NOT NULL, account TEXT NOT NULL, platform TEXT NOT NULL,
+  followers INTEGER, metrics TEXT NOT NULL DEFAULT '{}',
+  PRIMARY KEY(day, account, platform)
+);
 
 CREATE TABLE IF NOT EXISTS comments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -42,6 +42,27 @@ async function collectAccounts() {
         ON CONFLICT(day,platform) DO UPDATE SET followers=excluded.followers, metrics=excluded.metrics`).run(day, p, a.followers ?? null, JSON.stringify(a));
     } catch (e) { log.warn(`account stats ${p}:`, e.message); }
   }
+  // every workspace with a connected account, read with its own tokens
+  const hooks = require('../plugins').hooks;
+  const accounts = hooks.connectedAccounts ? (hooks.connectedAccounts() || []) : [];
+  for (const acc of accounts) await collectWorkspace(acc, day).catch(e => log.warn(`account stats ${acc}:`, e.message));
+}
+
+async function collectWorkspace(account, day = localDate()) {
+  const { runAs } = require('../accountctx');
+  const out = {};
+  await runAs(account, async () => {
+    for (const p of Object.keys(platforms)) {
+      if (!cfg.has[p] || platforms[p].assist) continue;
+      try {
+        const a = await platforms[p].account();
+        db.prepare(`INSERT INTO account_stats_ws(day,account,platform,followers,metrics) VALUES(?,?,?,?,?)
+          ON CONFLICT(day,account,platform) DO UPDATE SET followers=excluded.followers, metrics=excluded.metrics`).run(day, account, p, a.followers ?? null, JSON.stringify(a));
+        out[p] = a.followers ?? null;
+      } catch (e) { log.warn(`account stats ${account} ${p}:`, e.message); }
+    }
+  });
+  return out;
 }
 
 function buildDailyJson() {
@@ -87,4 +108,4 @@ const esc = v => { if (v == null) return ''; let s = String(v); if (/^[=+\-@\t\r
   return lines.join('\n');
 }
 
-module.exports = { collect, collectAccounts, pushDaily, buildDailyJson, toCsv };
+module.exports = { collectWorkspace, collect, collectAccounts, pushDaily, buildDailyJson, toCsv };

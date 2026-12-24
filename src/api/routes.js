@@ -30,7 +30,7 @@ r.get('/features', wrap(() => svc.features()));
 r.get('/events', wrap(req => svc.events(Number(req.query.limit) || 100)));
 
 // Posts
-r.get('/posts', wrap(req => svc.listPosts({ account: req.user.account || undefined, from: req.query.from ? Date.parse(req.query.from) : undefined, to: req.query.to ? Date.parse(req.query.to) : undefined, status: req.query.status, limit: Math.min(Number(req.query.limit) || 200, 1000) })));
+r.get('/posts', wrap(req => svc.listPosts({ account: req.user.account || (/^ws:\d{1,9}(:\d{1,9})?$/.test(String(req.query.account || '')) ? String(req.query.account) : undefined), from: req.query.from ? Date.parse(req.query.from) : undefined, to: req.query.to ? Date.parse(req.query.to) : undefined, status: req.query.status, limit: Math.min(Number(req.query.limit) || 200, 1000) })));
 r.post('/posts', wrap(req => svc.createPost(req.user.account ? { ...req.body, account: req.user.account } : req.body, req.user.via === 'session' ? 'dashboard' : 'api', { autoPublish: !!req.user.autoPublish })));
 r.get('/posts/:id', wrap(req => { const p = svc.getPost(Number(req.params.id)); if (!p || (req.user.account && p.account !== req.user.account)) throw Object.assign(new Error('not found'), { status: 404 }); return p; }));
 r.patch('/posts/:id', wrap(req => svc.updatePost(Number(req.params.id), req.body)));
@@ -42,7 +42,16 @@ r.post('/targets/:id/retry', wrap(req => svc.retry(Number(req.params.id))));
 r.get('/posts/:id/stats', wrap(req => { if (req.user.account) { const p = svc.getPost(Number(req.params.id)); if (!p || p.account !== req.user.account) throw Object.assign(new Error('not found'), { status: 404 }); } return svc.postStats(Number(req.params.id)); }));
 
 // Stats
-r.get('/stats/overview', wrap(() => svc.overview()));
+const ACC_RE = /^ws:\d{1,9}(:\d{1,9})?$/;
+r.get('/stats/overview', wrap(async req => {
+  const account = req.user.account || (ACC_RE.test(String(req.query.account || '')) ? String(req.query.account) : undefined);
+  const o = svc.overview({ account });
+  // a workspace seen for the first time today: read its followers now (with its own tokens) instead of showing none
+  if (account && !o.followers.length) {
+    try { await require('../worker/stats').collectWorkspace(account); return svc.overview({ account }); } catch { /* not connected */ }
+  }
+  return o;
+}));
 r.get('/stats/best-slots', wrap(() => svc.bestSlots()));
 r.get('/stats/daily.json', wrap(() => svc.dailyJson()));
 r.get('/stats/export.csv', (req, res) => { res.setHeader('Content-Type', 'text/csv; charset=utf-8'); res.setHeader('Content-Disposition', 'attachment; filename="couper-poster-stats.csv"'); res.send('﻿' + svc.csv()); });

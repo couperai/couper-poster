@@ -125,14 +125,18 @@ function postStats(id) {
   });
 }
 
-function overview() {
-  const rows = analytics.latestRows({ days: 30 });
+// account: a workspace ("ws:3") → only its posts and followers; empty → everything, as before
+function overview({ account } = {}) {
+  const rows = analytics.latestRows({ days: 30, account });
   const sum = k => rows.reduce((s, r) => s + (Number(r.metrics[k]) || 0), 0);
   const o = {
     posts_30d: new Set(rows.map(r => r.post_id)).size,
     views_30d: sum('views'), likes_30d: sum('likes'), comments_30d: sum('comments'), shares_30d: sum('shares'), saves_30d: sum('saves'),
-    followers: db.prepare(`SELECT platform, followers, day FROM account_stats a WHERE day=(SELECT MAX(day) FROM account_stats b WHERE b.platform=a.platform)`).all(),
-    growth: analytics.followerGrowth(60),
+    followers: account
+      ? db.prepare(`SELECT platform, followers, day FROM account_stats_ws a WHERE account=? AND day=(SELECT MAX(day) FROM account_stats_ws b WHERE b.account=a.account AND b.platform=a.platform)`).all(account)
+      : db.prepare(`SELECT platform, followers, day FROM account_stats a WHERE day=(SELECT MAX(day) FROM account_stats b WHERE b.platform=a.platform)`).all(),
+    growth: analytics.followerGrowth(60, account),
+    account: account || null,
     hints: [],
     recent: rows.slice(0, 50).map(r => ({ post_id: r.post_id, ext_id: r.ext_id, platform: r.platform, type: r.type, niche: r.niche, posted_at: r.posted_at, permalink: r.permalink, metrics: r.metrics, derived: r.derived })),
   };

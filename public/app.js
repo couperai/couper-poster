@@ -72,9 +72,15 @@
   // ---------- overview ----------
   async function overview() {
     const el = $('#tab-overview');
-    const [o, pend] = await Promise.all([A('GET', '/stats/overview'), A('GET', '/posts?status=pending_approval&limit=100')]);
+    // workspace picker (Pro workspaces): the overview of one workspace – its posts, views and followers
+    const wsList = (window.CP && window.CP.wsList) ? await window.CP.wsList().catch(() => []) : [];
+    let acc = ''; try { acc = localStorage.getItem('cp_ov_acc') || ''; } catch { /* ignore */ }
+    if (acc && !wsList.some(w => w.account_key === acc)) acc = '';
+    const q = acc ? '&account=' + encodeURIComponent(acc) : '';
+    const [o, pend] = await Promise.all([A('GET', '/stats/overview' + (acc ? '?account=' + encodeURIComponent(acc) : '')), A('GET', '/posts?status=pending_approval&limit=100' + q)]);
     const fol = o.followers.map(f => `<div class="card kpi"><div class="v">${fmtN(f.followers)}</div><div class="l">${t('followers')} · ${esc(f.platform)}</div></div>`).join('');
-    el.innerHTML = `
+    const picker = wsList.length ? `<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="inline">🗂️ Workspace <select id="ovAcc"><option value="">All (sab milake)</option>${wsList.map(w => `<option value="${esc(w.account_key)}"${w.account_key === acc ? ' selected' : ''}>${esc(w.name)}</option>`).join('')}</select></label>${acc ? `<span class="mute">Sirf is workspace ke posts, views aur followers</span>` : ''}</div>` : '';
+    el.innerHTML = picker + `
       <div class="cards">
         <div class="card kpi"><div class="v">${fmtN(o.posts_30d)}</div><div class="l">${t('posts_30d')}</div></div>
         <div class="card kpi"><div class="v">${fmtN(o.views_30d)}</div><div class="l">${t('views')}</div></div>
@@ -87,6 +93,7 @@
       <div class="card"><h3>💡 ${t('hints')}</h3>${o.hints.length ? o.hints.map(h => `<div class="hint">${esc(h)}</div>`).join('') : `<p class="mute">${t('none')}</p>`}</div>
       <div class="card"><h3>📈 ${t('followers')}</h3>${growthSvg(o.growth)}</div>`;
     bindPostActions(el, overview);
+    const ov = $('#ovAcc'); if (ov) ov.onchange = () => { try { localStorage.setItem('cp_ov_acc', ov.value); } catch { /* ignore */ } overview(); };
     const ap = $('#apAll'); if (ap) ap.onclick = async () => { if (!confirm(t('confirm_approve'))) return; await A('POST', '/posts/approve', { ids: pend.map(p => p.id) }); toast(t('done')); overview(); };
   }
 
